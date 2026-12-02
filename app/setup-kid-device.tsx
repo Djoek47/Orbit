@@ -10,7 +10,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import * as Clipboard from 'expo-clipboard';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { orbitAlert } from '@/components/orbit/orbit-alert';
+import { orbitAlert, OrbitAlertProvider } from '@/components/orbit/orbit-alert';
 import {
   Alert,
   FlatList,
@@ -87,7 +87,16 @@ function deviceLastActive(people: HouseholdMember[]): string | null {
   return latest == null ? null : new Date(latest).toISOString();
 }
 
+/** Its own alert host, so alerts raised here leave with this modal (see orbit-alert). */
 export default function SetupKidDeviceScreen() {
+  return (
+    <OrbitAlertProvider>
+      <SetupKidDeviceScreenInner />
+    </OrbitAlertProvider>
+  );
+}
+
+function SetupKidDeviceScreenInner() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ step?: string; readonly?: string; deviceId?: string }>();
   const {
@@ -728,7 +737,9 @@ export default function SetupKidDeviceScreen() {
             <Pressable
               onPress={() => {
                 setFlowOpen(false);
-                router.replace('/settings?section=members&add=sidekick' as never);
+                // Back to the Settings already open underneath — replacing stacked a second Settings
+                // whose leftover layer could block touches after closing.
+                router.dismissTo('/settings?section=members&add=sidekick' as never);
               }}
               accessibilityRole="button"
               style={[styles.needTwoBtn, { borderColor: glassBorder(0.16) }]}>

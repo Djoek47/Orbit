@@ -44,6 +44,13 @@ type HostApi = {
   present: (req: Omit<AlertRequest, 'id'>) => void;
 };
 
+/**
+ * Hosts stack: the most recently mounted one shows alerts. Settings (an Expo modal) mounts its
+ * own, so an alert raised there is presented from inside Settings and leaves with it. One
+ * presented from the root while Settings sat on top could outlive it as an invisible layer
+ * that swallowed every touch after Settings closed (shared-device add/remove).
+ */
+const hosts: HostApi[] = [];
 let hostApi: HostApi | null = null;
 let seq = 0;
 
@@ -130,9 +137,12 @@ export function OrbitAlertProvider({ children }: { children: ReactNode }) {
 
   const api = useMemo(() => ({ present }), [present]);
   useEffect(() => {
+    hosts.push(api);
     hostApi = api;
     return () => {
-      if (hostApi === api) hostApi = null;
+      const at = hosts.lastIndexOf(api);
+      if (at >= 0) hosts.splice(at, 1);
+      hostApi = hosts[hosts.length - 1] ?? null;
     };
   }, [api]);
 
@@ -190,6 +200,7 @@ export function OrbitAlertProvider({ children }: { children: ReactNode }) {
   return (
     <OrbitAlertContext.Provider value={{ dismiss }}>
       {children}
+      {current ? (
       <Modal
         visible={visible && Boolean(current)}
         transparent
@@ -284,6 +295,7 @@ export function OrbitAlertProvider({ children }: { children: ReactNode }) {
           ) : null}
         </View>
       </Modal>
+      ) : null}
     </OrbitAlertContext.Provider>
   );
 }

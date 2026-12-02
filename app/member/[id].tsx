@@ -14,7 +14,7 @@ import { AppText as Text, AppTextInput as TextInput } from '@/components/orbit/a
 import { Avatar } from '@/components/orbit/avatar';
 import { MemberPresencePill } from '@/components/orbit/members/member-presence-pill';
 import { ProfileQrCard } from '@/components/orbit/members/profile-qr-card';
-import { orbitAlert } from '@/components/orbit/orbit-alert';
+import { orbitAlert, OrbitAlertProvider } from '@/components/orbit/orbit-alert';
 import { PersonalizeLookSheet } from '@/components/orbit/personalize-look-sheet';
 import { SettingsModalChrome } from '@/components/orbit/settings/modal-chrome';
 import { radius, space, typography } from '@/constants/orbit-theme';
@@ -40,7 +40,16 @@ function todayProgress(
   return { done, total: mine.length };
 }
 
+/** Its own alert host, so alerts raised here leave with this modal (see orbit-alert). */
 export default function MemberHubScreen() {
+  return (
+    <OrbitAlertProvider>
+      <MemberHubScreenInner />
+    </OrbitAlertProvider>
+  );
+}
+
+function MemberHubScreenInner() {
   const insets = useSafeAreaInsets();
   const { id: rawId } = useLocalSearchParams<{ id?: string }>();
   const memberId = Array.isArray(rawId) ? rawId[0] : rawId;

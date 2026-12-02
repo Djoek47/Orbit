@@ -14,6 +14,7 @@ type OrbitInputProps = {
   placeholder?: string;
   secureTextEntry?: boolean;
   value: string;
+  autoFocus?: boolean;
 };
 
 export function OrbitInput({
@@ -24,6 +25,7 @@ export function OrbitInput({
   placeholder,
   secureTextEntry = false,
   value,
+  autoFocus,
 }: OrbitInputProps) {
   const { c, isDark } = useOrbitColors();
   // Password fields get a Show / Hide button: seeing what you typed is an accessibility need.
@@ -35,6 +37,7 @@ export function OrbitInput({
       <Text style={[styles.label, { color: c.textMuted }]}>{label}</Text>
       <TextInput
         autoCapitalize={autoCapitalize}
+        autoFocus={autoFocus}
         keyboardType={keyboardType}
         onChangeText={onChangeText}
         placeholder={placeholder}

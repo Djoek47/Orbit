@@ -14,7 +14,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { AppText as Text } from '@/components/orbit/app-text';
 import { Avatar } from '@/components/orbit/avatar';
 import { MemberPresencePill } from '@/components/orbit/members/member-presence-pill';
-import { orbitAlert } from '@/components/orbit/orbit-alert';
 import { isAvatarImageUri, memberDisplayEmoji } from '@/lib/game-levels';
 import { formatLastSeen, memberIsLive } from '@/lib/household/member-presence';
 import {
@@ -58,6 +57,14 @@ export function SharedDeviceManageCard({
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
+  /** What the last add or remove did, shown in the card. Never an alert: this card lives in
+   *  Settings, and alerts raised over it left a layer that blocked the app after closing. */
+  const [note, setNote] = useState<{ title: string; body: string } | null>(null);
+  useEffect(() => {
+    if (!note) return;
+    const t = setTimeout(() => setNote(null), 9000);
+    return () => clearTimeout(t);
+  }, [note]);
   const linkedIds = device.sharedWithMemberIds ?? [];
   const onDevice = useMemo(
     () => resolveSharedDevicePeople(device, members),
@@ -102,7 +109,7 @@ export function SharedDeviceManageCard({
     if (!notes.length) return;
     const last = notes[notes.length - 1]!;
     const before = notes.slice(0, -1).map((n) => n.body).join('\n\n');
-    orbitAlert(last.title, before ? `${before}\n\n${last.body}` : last.body, undefined, { record: false });
+    setNote({ title: last.title, body: before ? `${before}\n\n${last.body}` : last.body });
   };
 
   const toggle = (personId: string) => {
@@ -113,14 +120,12 @@ export function SharedDeviceManageCard({
       return;
     }
     if (atCap) {
-      orbitAlert(sharedDeviceFullTitle(), sharedDeviceFullMessage(deviceName), undefined, {
-        record: false,
-      });
+      setNote({ title: sharedDeviceFullTitle(), body: sharedDeviceFullMessage(deviceName) });
       return;
     }
     const plan = planAdd(personId, device.id, members);
     if ('blocked' in plan) {
-      orbitAlert(plan.blocked.title, plan.blocked.body, undefined, { record: false });
+      setNote({ title: plan.blocked.title, body: plan.blocked.body });
       return;
     }
     // The store takes them off any other device (one device per person).
@@ -279,6 +284,21 @@ export function SharedDeviceManageCard({
         <Text style={[styles.hint, { color: c.textSubtle }]}>
           Everyone who can share a tablet is already on this one.
         </Text>
+      ) : null}
+
+      {note ? (
+        <Pressable
+          onPress={() => setNote(null)}
+          accessibilityRole="button"
+          accessibilityLabel="Dismiss"
+          style={[styles.note, { borderColor: `${accent}44`, backgroundColor: `${accent}14` }]}>
+          <MaterialIcons name="info-outline" size={16} color={accent} style={{ marginTop: 1 }} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={[styles.noteTitle, { color: c.text }]}>{note.title}</Text>
+            <Text style={[styles.noteBody, { color: c.textMuted }]}>{note.body}</Text>
+          </View>
+          <MaterialIcons name="close" size={16} color={c.textSubtle} />
+        </Pressable>
       ) : null}
 
       {removeError ? (
@@ -454,6 +474,9 @@ const styles = StyleSheet.create({
   },
   dangerText: { color: '#F87171', fontSize: 13, fontWeight: '700' },
   removeError: { color: '#F87171', fontSize: 12, lineHeight: 16 },
+  note: { alignItems: 'flex-start', borderRadius: 14, borderWidth: 1, flexDirection: 'row', gap: 8, padding: 10 },
+  noteTitle: { fontSize: 13, fontWeight: '700' },
+  noteBody: { fontSize: 12, lineHeight: 17 },
   confirmBox: {
     borderCurve: 'continuous',
     borderRadius: 14,

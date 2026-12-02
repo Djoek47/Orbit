@@ -60,6 +60,8 @@ export default function CreateRewardScreen() {
   );
   const [quantity, setQuantity] = useState<string | undefined>(existing?.quantity);
   const [presetId, setPresetId] = useState<string | null>(existing?.presetId ?? null);
+  /** "Create your own" was tapped: blank name, keyboard up. Bumped so a second tap refocuses. */
+  const [customTick, setCustomTick] = useState(0);
   const [assignMemberId, setAssignMemberId] = useState<string | null>(
     existing?.assignedMemberId ?? null
   );
@@ -289,11 +291,42 @@ export default function CreateRewardScreen() {
                   </Animated.View>
                 );
               })}
+              <Animated.View
+                entering={FadeInDown.delay(40 + REWARD_PRESETS.length * 30).springify().damping(18)}
+                style={styles.tileWrap}>
+                <Pressable
+                  onPress={() => {
+                    setPresetId(null);
+                    setTitle('');
+                    setCustomTick((n) => n + 1);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Create your own reward"
+                  style={({ pressed }) => [
+                    styles.tile,
+                    styles.customTile,
+                    {
+                      borderColor: accentTheme.primary,
+                      backgroundColor: `${accentTheme.primary}${customTick > 0 && !presetId ? '2E' : '14'}`,
+                      transform: [{ scale: pressed ? 0.97 : 1 }],
+                    },
+                  ]}>
+                  <View style={[styles.tileMoji, { backgroundColor: accentTheme.primary }]}>
+                    <MaterialIcons name="add" size={28} color="#041018" />
+                  </View>
+                  <Text style={[styles.tileTitle, { color: c.text }]} numberOfLines={2}>
+                    Create your own
+                  </Text>
+                  <Text style={[styles.tileMeta, { color: accentTheme.primary }]}>Any reward you like</Text>
+                </Pressable>
+              </Animated.View>
             </View>
           </>
         ) : null}
 
         <OrbitInput
+          key={`reward-name-${customTick}`}
+          autoFocus={customTick > 0}
           label="Reward name"
           value={title}
           onChangeText={(value) => {
@@ -453,6 +486,7 @@ const styles = StyleSheet.create({
   previewNote: { fontSize: 12.5, lineHeight: 17 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
   tileWrap: { width: '48%' },
+  customTile: { borderStyle: 'dashed', borderWidth: 1.5 },
   tile: {
     borderRadius: 18,
     borderWidth: 1,

@@ -10,7 +10,7 @@ import {  AppState, Image, Linking, Pressable, StyleSheet, Switch, View } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { orbitAlert } from '@/components/orbit/orbit-alert';
+import { orbitAlert, OrbitAlertProvider } from '@/components/orbit/orbit-alert';
 import { OrbitButton } from '@/components/orbit/orbit-button';
 import {
   DEFAULT_ACCENT_THEME_ID,
@@ -158,7 +158,16 @@ type Section =
   | 'premium';
 
 /** Make AdminScreen.tsx — Settings sheet chrome. */
+/** Settings gets its own alert host (see orbit-alert): alerts raised here close with it. */
 export default function SettingsScreen() {
+  return (
+    <OrbitAlertProvider>
+      <SettingsScreenInner />
+    </OrbitAlertProvider>
+  );
+}
+
+function SettingsScreenInner() {
   const insets = useSafeAreaInsets();
   const {
     accentTheme,
