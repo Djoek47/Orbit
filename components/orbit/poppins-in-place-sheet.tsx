@@ -1,4 +1,5 @@
 import { usePathname } from 'expo-router';
+import { poppinsUiOrchestrator } from '@/lib/poppins/ui-orchestrator';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -79,7 +80,10 @@ export function PoppinsInPlaceSheet() {
         <View style={styles.row}>
           <TextInput
             value={draft}
-            onChangeText={setDraft}
+            onChangeText={(text) => {
+              if (text.trim()) poppinsUiOrchestrator.pauseForTyping();
+              setDraft(text);
+            }}
             placeholder={`Ask ${majordomoName}…`}
             placeholderTextColor={c.textFaint}
             onSubmitEditing={() => {

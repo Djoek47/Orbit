@@ -11,6 +11,7 @@
  *   - Speak leaves typing for voice.
  *   - Empty assistant turns are never drawn (they were the hollow ovals).
  */
+import { poppinsUiOrchestrator } from '@/lib/poppins/ui-orchestrator';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useEffect, useRef } from 'react';
 import {
@@ -218,7 +219,12 @@ export function PoppinsThreadPanel({
         <TextInput
           ref={inputRef}
           value={p.draft}
-          onChangeText={p.setDraft}
+          onChangeText={(text) => {
+            // Typing a correction while a card is up: the card waits for Save instead of
+            // saving on its own mid-sentence.
+            if (text.trim()) poppinsUiOrchestrator.pauseForTyping();
+            p.setDraft(text);
+          }}
           placeholder={
             compact
               ? 'Add a detail, or type the next thing…'

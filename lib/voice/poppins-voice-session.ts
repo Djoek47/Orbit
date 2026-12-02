@@ -100,6 +100,9 @@ type WebRtcModule = {
   RTCSessionDescription: new (init: { type: string; sdp: string }) => { type: string; sdp: string };
 };
 
+/** See beginAssistantResponse. False = the mic stays open while Poppins speaks (barge-in). */
+const HALF_DUPLEX = false;
+
 /** Explicit AEC — bare `{ audio: true }` leaves speakerphone echo to chance. */
 export const POPPINS_MIC_CONSTRAINTS = {
   audio: {
@@ -310,6 +313,8 @@ export class PoppinsVoiceSession {
   private nativeCloseTimer: ReturnType<typeof setTimeout> | null = null;
   private audioEpoch = 0;
   private responseInFlight = false;
+  /** Patient profiles (companion, advisor) are not cut off by speech; see session config. */
+  private interruptible = true;
   private pendingStageTap: { tap: { kind: string; text: string }; needsReply: boolean } | null =
     null;
 
@@ -360,9 +365,17 @@ export class PoppinsVoiceSession {
     }
   }
 
+  /**
+   * The mic stays open while Poppins talks or thinks (full duplex). It used to be cut from
+   * response.created to response.done, so anything said over a reply, during a tool step, or
+   * right as one began was simply never heard — "Poppins Max doesn't listen". The phone's echo
+   * cancellation (POPPINS_MIC_CONSTRAINTS) and the server's semantic VAD keep Poppins from
+   * hearing itself; talking over it now interrupts it (barge-in), as Base already allows.
+   * Set HALF_DUPLEX to go back to the old behaviour if a device turns out to echo badly.
+   */
   private beginAssistantResponse() {
     this.responseInFlight = true;
-    this.setMicUplinkEnabled(false);
+    if (HALF_DUPLEX) this.setMicUplinkEnabled(false);
   }
 
   private endAssistantResponse() {
@@ -531,6 +544,7 @@ export class PoppinsVoiceSession {
         memberProfileId,
       });
 
+      this.interruptible = majordomoProfileId !== 'companion' && majordomoProfileId !== 'advisor';
       const sessionPayload = {
         householdId: household.id,
         majordomoProfileId,
@@ -764,6 +778,12 @@ export class PoppinsVoiceSession {
       if (type === 'input_audio_buffer.committed') {
         this.noteUserActivity();
         return;
+      }
+      // Talking over a reply: stop the voice now. The server cancels the response itself
+      // (interrupt_response); clearing the buffered audio is what makes it stop mid-word
+      // instead of finishing the sentence already queued on the phone.
+      if (this.state === 'speaking' && this.interruptible) {
+        this.sendEvent({ type: 'output_audio_buffer.clear' });
       }
       this.noteUserActivity();
       this.setState('listening');

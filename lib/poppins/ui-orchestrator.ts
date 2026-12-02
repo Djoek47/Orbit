@@ -77,6 +77,12 @@ export type IuiDriveState = {
   undoReverse: IuiCommitReverse | null;
   /** WO11 §2.5 — every commit since the turn began. */
   undoLedger: Array<{ beat: IuiBeat; reverse: IuiCommitReverse | null }>;
+  /**
+   * The card the person edited by hand (typed a name, changed a field). It never saves on its
+   * own after that — not by the hold, not by direct mode — only when they tap Save or say yes.
+   * It used to save the moment the keyboard closed, sometimes mid-correction.
+   */
+  touchEditedBeatId: string | null;
 };
 
 const EMPTY: IuiDriveState = {
@@ -96,6 +102,7 @@ const EMPTY: IuiDriveState = {
   undoBeat: null,
   undoReverse: null,
   undoLedger: [],
+  touchEditedBeatId: null,
 };
 
 let state: IuiDriveState = EMPTY;
@@ -665,6 +672,7 @@ function reconcileModelPlaylist(playlist: IuiBeat[]): IuiBeat[] {
 
 function startHoldClock(beat: IuiBeat) {
   if (state.frozen || state.speaking || currentBeat()?.id !== beat.id) return;
+  if (state.touchEditedBeatId === beat.id) return;
   if (state.holding) return;
   const elapsed = Math.min(holdElapsedMs, state.holdMs);
   const remaining = Math.max(50, state.holdMs - elapsed);
@@ -689,6 +697,7 @@ function startHoldClock(beat: IuiBeat) {
 function maybeArmHold() {
   const beat = currentBeat();
   if (!beat || beat.commit !== 'hold' || state.frozen || state.speaking) return;
+  if (state.touchEditedBeatId === beat.id) return;
   if (state.holding) return;
   if (beat.payload.composeReady === false) return;
   // Marginal fuzzy fill — NARROW / wait for certainty, do not silence-commit.
@@ -1021,6 +1030,7 @@ function directSlotFilled(
 
 function beatReadyForDirectCommit(beat: IuiBeat): boolean {
   if (!getSessionDirectMode()) return false;
+  if (state.touchEditedBeatId === beat.id) return false;
   if (beat.commit !== 'hold') return false;
   if (beat.payload.provisional === true) return false;
   if (beat.payload.composeReady === false) return false;
@@ -1482,6 +1492,37 @@ export const poppinsUiOrchestrator = {
       return 'splice';
     }
     return false;
+  },
+  /** A finger started editing this card: stop any countdown, and from now on it waits for Save. */
+  beginTouchEdit() {
+    const beat = currentBeat();
+    clearAllTimers();
+    setState({
+      frozen: true,
+      holding: false,
+      phase: state.phase === 'hold' ? 'unfold' : state.phase,
+      touchEditedBeatId: beat?.id ?? state.touchEditedBeatId,
+    });
+  },
+  /**
+   * The person started typing in the Poppins box while a card is up (a correction, usually):
+   * the card stops counting down and waits for Save, so it can't save halfway through.
+   */
+  pauseForTyping() {
+    const beat = currentBeat();
+    if (!state.live || !beat || beat.commit !== 'hold') return;
+    if (state.touchEditedBeatId === beat.id) return;
+    clearAllTimers();
+    setState({
+      holding: false,
+      phase: state.phase === 'hold' ? 'unfold' : state.phase,
+      touchEditedBeatId: beat.id,
+    });
+  },
+  /** True when the current card waits for an explicit Save because it was edited by hand. */
+  awaitingSave(): boolean {
+    const beat = currentBeat();
+    return Boolean(beat && beat.commit === 'hold' && state.touchEditedBeatId === beat.id);
   },
   freeze() {
     clearAllTimers();

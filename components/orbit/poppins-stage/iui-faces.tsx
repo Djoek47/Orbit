@@ -13,13 +13,15 @@ import { useOrbitColors } from '@/lib/theme/use-orbit-colors';
 type Props = {
   faces: IuiFace[];
   selectedName?: string;
+  /** The person using the app: their face reads "You". */
+  selfName?: string;
   /** Pulse only while this name is the spoken token. */
   pulsingName?: string;
   onSelect?: (name: string) => void;
   accent: string;
 };
 
-export function IuiFaces({ faces, selectedName, pulsingName, onSelect, accent }: Props) {
+export function IuiFaces({ faces, selectedName, selfName, pulsingName, onSelect, accent }: Props) {
   const { c } = useOrbitColors();
   const pulse = useSharedValue(1);
   useEffect(() => {
@@ -52,7 +54,10 @@ export function IuiFaces({ faces, selectedName, pulsingName, onSelect, accent }:
   return (
     <View style={styles.row}>
       {faces.map((face) => {
-        const selected = selectedName ? face.name === selectedName : faces.length === 1;
+        const selected = selectedName
+          ? face.name.toLowerCase() === selectedName.toLowerCase()
+          : faces.length === 1;
+        const isSelf = Boolean(selfName && face.name.toLowerCase() === selfName.toLowerCase());
         const pulsing = pulsingName ? face.name === pulsingName : false;
         return (
           <Animated.View key={face.id} style={pulsing ? pulseStyle : undefined}>
@@ -70,7 +75,7 @@ export function IuiFaces({ faces, selectedName, pulsingName, onSelect, accent }:
                   size="l"
                 />
               </View>
-              <Text style={[styles.name, { color: c.text }]}>{face.name}</Text>
+              <Text style={[styles.name, { color: c.text }]}>{isSelf ? 'You' : face.name}</Text>
             </Pressable>
           </Animated.View>
         );

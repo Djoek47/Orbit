@@ -12,6 +12,7 @@
  * the dock, so a long card can never slide under the mic.
  */
 
+import { resolveSelfName } from '@/lib/poppins/self-name';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -251,7 +252,8 @@ export function PoppinsStage({
   const payload = beat.payload;
   const key = stageSceneKey(drive.phase, beat);
   const sceneFaces = payload.faces?.length ? payload.faces : faces;
-  const selectedName = payload.assignee;
+  // "me" from Poppins Max is the person speaking: their own face lights up.
+  const selectedName = resolveSelfName(payload.assignee, currentMember?.name);
   const title = payload.title ?? '';
   const titleHeard = Boolean(title && drive.spoken.toLowerCase().includes(title.toLowerCase()));
   const text = (scene = beat.scene, write = payload.write) => stageAccent(scene, write, isDark);
@@ -264,6 +266,8 @@ export function PoppinsStage({
   const activeItems = payload.items?.filter((item) => !item.dropped) ?? [];
   const groupKicker =
     payload.progressLabel ?? (activeItems.length > 1 ? `${activeItems.length} items` : undefined);
+  // A hand-edited card waits for Save: no countdown track on it.
+  const waitsForSave = drive.touchEditedBeatId === beat.id;
   const holdState = {
     holdProgress,
     holding: drive.holding,
@@ -338,7 +342,7 @@ export function PoppinsStage({
       fillAccent={ink()}
       kicker={kicker()}
       countLabel={groupKicker ?? `${activeItems.length} tasks`}
-      hold={payload.composeReady === true}
+      hold={!waitsForSave && (payload.composeReady === true)}
       {...holdState}
       leftFooter={payload.composeReady === true ? 'One hold for all' : 'Pick who is missing'}
       rightFooter="× drops one"
@@ -352,7 +356,7 @@ export function PoppinsStage({
         onDrop={(id) => poppinsUiOrchestrator.dropGroupItem(id)}
       />
       {payload.composeReady === false ? (
-        <IuiFaces faces={sceneFaces} selectedName={selectedName} accent={ink()} onSelect={pickFace} />
+        <IuiFaces faces={sceneFaces} selectedName={selectedName} selfName={currentMember?.name} accent={ink()} onSelect={pickFace} />
       ) : null}
     </IuiCard>
   );
@@ -429,7 +433,7 @@ export function PoppinsStage({
             accent={text()}
             fillAccent={ink()}
             domains={composeDomains}
-            hold={payload.composeReady === true}
+            hold={!waitsForSave && (payload.composeReady === true)}
             {...holdState}
             titleHeard={titleHeard}
             title={title}
@@ -447,7 +451,7 @@ export function PoppinsStage({
             faces={sceneFaces}
             selectedName={selectedName}
             accent={text()}
-            hold={payload.composeReady === true}
+            hold={!waitsForSave && (payload.composeReady === true)}
             {...holdState}
             titleHeard={titleHeard}
             title={title}
@@ -461,7 +465,7 @@ export function PoppinsStage({
           payload={payload}
           accent={text()}
           fillAccent={ink()}
-          hold={Boolean(payload.title)}
+          hold={!waitsForSave && (Boolean(payload.title))}
           {...holdState}
           dayEvents={household.events ?? []}
           tellCandidate={
@@ -493,7 +497,7 @@ export function PoppinsStage({
           }}
           accent={text()}
           fillAccent={ink()}
-          hold={beat.commit === 'hold'}
+          hold={!waitsForSave && (beat.commit === 'hold')}
           {...holdState}
           groceryCount={(household.groceries ?? []).filter((g) => g.status !== 'Purchased').length}
         />
@@ -550,7 +554,7 @@ export function PoppinsStage({
           accent={text()}
           fillAccent={ink()}
           kicker={kicker()}
-          hold={beat.commit === 'hold'}
+          hold={!waitsForSave && (beat.commit === 'hold')}
           {...holdState}
           leftFooter={drive.holding ? 'Marking it done…' : 'One hold marks it done'}
           accessibilityLabel={`Mark done: ${payload.title ?? 'task'}`}>
@@ -565,10 +569,14 @@ export function PoppinsStage({
     case 'task_change':
       card = (
         <IuiTaskChange
-          payload={payload}
+          payload={
+            payload.change === 'reassign'
+              ? { ...payload, changeTo: resolveSelfName(payload.changeTo, currentMember?.name) }
+              : payload
+          }
           accent={text()}
           fillAccent={ink()}
-          hold={beat.commit === 'hold' && payload.composeReady !== false}
+          hold={!waitsForSave && (beat.commit === 'hold' && payload.composeReady !== false)}
           {...holdState}
           onPick={(row) => {
             Keyboard.dismiss();
@@ -875,6 +883,39 @@ function CommitAffordance({
           accessibilityLabel="Try again"
           style={[styles.quietBtn, { borderColor: `${accentBorder}66` }]}>
           <Text style={{ color: c.text }}>Try again</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  // Edited by hand: it waits for the person, never saves on its own.
+  if (
+    beat.commit === 'hold' &&
+    drive.touchEditedBeatId === beat.id &&
+    beat.payload.composeReady !== false &&
+    !drive.frozen
+  ) {
+    return (
+      <View style={styles.confirmRow}>
+        <Pressable
+          onPress={() => {
+            Keyboard.dismiss();
+            poppinsUiOrchestrator.veto();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Cancel"
+          style={[styles.quietBtn, { borderColor: glassBorder(0.12) }]}>
+          <Text style={{ color: c.text }}>Cancel</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => {
+            Keyboard.dismiss();
+            void poppinsUiOrchestrator.confirm({ fromTap: true });
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Save"
+          style={[styles.quietBtn, { borderColor: accentBorder, backgroundColor: `${accentBorder}33` }]}>
+          <Text style={{ color: c.text, fontWeight: '700' }}>Save</Text>
         </Pressable>
       </View>
     );

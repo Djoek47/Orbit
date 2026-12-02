@@ -63,7 +63,7 @@ export function IuiInlineField({
     if (disabled) return;
     setDraft(value);
     setEditing(true);
-    poppinsUiOrchestrator.freeze();
+    poppinsUiOrchestrator.beginTouchEdit();
   };
 
   const finish = (save: boolean) => {

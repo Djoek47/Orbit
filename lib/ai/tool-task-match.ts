@@ -81,12 +81,14 @@ function rowChoice(r: Row) {
 
 /** update_task / delete_task → the card the stage draws. */
 export function taskChangeAction(name: string, args: Row, tasks: Row[]): Row {
+  // A named person wins: "give the dishes to Jack on Friday" is a hand-over, not a reschedule
+  // (it used to show a confusing "Move" card and never changed who does it).
   const kind = name === 'delete_task'
     ? 'delete'
-    : args.due || args.date
-      ? 'move'
-      : args.assignee
-        ? 'reassign'
+    : args.assignee
+      ? 'reassign'
+      : args.due || args.date
+        ? 'move'
         : args.title && (args.taskId || args.task_id)
           ? 'rename'
           : 'rename';

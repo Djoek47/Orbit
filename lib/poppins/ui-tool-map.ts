@@ -64,10 +64,10 @@ function taskChangeBeats(action: Record<string, unknown>, type: string): IuiBeat
       ? rawChange
       : type === 'delete_task'
         ? 'delete'
-        : patch.due
-          ? 'move'
-          : patch.assignee
-            ? 'reassign'
+        : patch.assignee
+          ? 'reassign'
+          : patch.due
+            ? 'move'
             : patch.title
               ? 'rename'
               : 'rename'
@@ -102,7 +102,7 @@ function taskChangeBeats(action: Record<string, unknown>, type: string): IuiBeat
     change === 'delete'
       ? 'Deleted'
       : change === 'move'
-        ? `Moved to ${changeTo}`
+        ? `Now due ${changeTo}`
         : change === 'reassign'
           ? `Now ${changeTo}'s`
           : `Renamed`;

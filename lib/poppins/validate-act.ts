@@ -92,6 +92,13 @@ function isEcho(value: string, utterance: string | undefined): boolean {
   return overlap / utterTokens.length >= 0.8 && valueTokens.length >= utterTokens.length * 0.8;
 }
 
+const SPEECH_FILLER = /\b(?:i|i'm|im|we|you|please|can|could|would|want|need|gonna|let's|lets|um|uh)\b/i;
+
+function isShortChoreName(value: string): boolean {
+  const parts = tokens(value);
+  return parts.length >= 1 && parts.length <= 6 && !SPEECH_FILLER.test(value) && !COMMAND_RE.test(value);
+}
+
 function rejectValue(
   slot: string,
   raw: string | undefined,
@@ -109,7 +116,9 @@ function rejectValue(
   if (COMMAND_RE.test(value)) {
     return { ok: false, slot, reason: 'command' };
   }
-  if (isEcho(value, opts.utterance)) {
+  // A short chore phrase said on its own ("rake the leaves", "clean my car") is a name, not a
+  // transcript echo. Rejecting it cleared the title and pushed the person into the category grid.
+  if (isEcho(value, opts.utterance) && !isShortChoreName(value)) {
     return { ok: false, slot, reason: 'echo' };
   }
   if (opts.provisional) {

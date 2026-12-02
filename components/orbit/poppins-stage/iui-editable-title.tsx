@@ -28,7 +28,7 @@ export function IuiEditableTitle({ title, style, toPatch, numberOfLines = 2 }: P
   const begin = () => {
     setDraft(title);
     setEditing(true);
-    poppinsUiOrchestrator.freeze();
+    poppinsUiOrchestrator.beginTouchEdit();
   };
   const finish = (save: boolean) => {
     const name = draft.trim();

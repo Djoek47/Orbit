@@ -21,8 +21,9 @@ import { useOrbitColors } from '@/lib/theme/use-orbit-colors';
 
 const VERB: Record<NonNullable<IuiPayload['change']>, string> = {
   delete: 'Delete',
-  move: 'Move',
-  reassign: 'Reassign',
+  // "Move" read as moving the task somewhere (or to someone). It changes the day.
+  move: 'Change the day of',
+  reassign: 'Give',
   rename: 'Rename',
 };
 
@@ -44,7 +45,13 @@ export function IuiTaskChange({ payload, accent, fillAccent, hold, holding, hold
   const change = payload.change ?? 'rename';
   const isEvent = Boolean(payload.eventId);
   const verb = isEvent && change === 'delete' ? 'Remove' : VERB[change];
-  const kicker = isEvent ? `${verb} event` : `${verb} task`;
+  const kicker = isEvent
+    ? `${verb} event`
+    : change === 'reassign'
+      ? 'Give task to someone else'
+      : change === 'move'
+        ? 'Change the day'
+        : `${verb} task`;
   const ready = Boolean(payload.taskId || payload.eventId);
   const ink = change === 'delete' ? DANGER : accent;
   const meta = [change === 'reassign' ? undefined : payload.assignee, change === 'move' ? undefined : payload.dueLabel]

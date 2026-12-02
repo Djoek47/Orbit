@@ -87,3 +87,14 @@ function taskPayload(partial: Partial<IuiPayload>): IuiPayload {
 }
 
 console.log('PASS validateAct');
+
+// A chore said on its own is its own name — never forced into the category grid.
+for (const said of ['rake the leaves', 'clean my car', 'Wash the windows']) {
+  const r = validateAct(taskPayload({ title: said, sourceUtterance: said }), 'task_compose');
+  assert.equal(r.ok, true, said);
+}
+{
+  const said = 'i need you to rake the leaves';
+  const r = validateAct(taskPayload({ title: said, sourceUtterance: said }), 'task_compose');
+  assert.equal(r.ok, false);
+}

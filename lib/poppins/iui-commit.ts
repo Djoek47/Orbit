@@ -4,6 +4,7 @@
  * Successful writes return a reverse descriptor for the undo window.
  * Outward notify effects can be deferred via effectOutbox (Direct / Guided undo).
  */
+import { resolveSelfName } from '@/lib/poppins/self-name';
 import { notifyActCommitted } from '@/lib/ai/act-events';
 import { resolvePoppinsChoreTitle } from '@/lib/poppins/catalog-match';
 import { effectOutbox } from '@/lib/poppins/effect-outbox';
@@ -368,9 +369,14 @@ export async function commitIuiBeat(
         }
       }
 
-      const assignee = directMode
-        ? String(p.assignee).trim()
-        : p.assignee || currentMember?.name || household.members[0]?.name || 'Me';
+      const assignee =
+        resolveSelfName(
+          directMode ? String(p.assignee).trim() : p.assignee,
+          currentMember?.name
+        ) ||
+        currentMember?.name ||
+        household.members[0]?.name ||
+        'Me';
       const dueChip = directMode ? String(p.due).trim() : p.due ?? 'Today';
       const occurrenceDate = occurrenceDateForDueLabel(dueChip);
       const dueLabel = dueLabelForDate(occurrenceDate);
@@ -601,7 +607,7 @@ export async function commitIuiBeat(
     const next: HouseholdTask = { ...task };
     if (p.change === 'rename' && p.changeTo?.trim()) next.title = p.changeTo.trim();
     if (p.change === 'reassign' && p.changeTo?.trim()) {
-      const wanted = p.changeTo.trim().toLowerCase();
+      const wanted = (resolveSelfName(p.changeTo.trim(), currentMember?.name) ?? '').toLowerCase();
       const member = household.members.find((m) => m.name.toLowerCase() === wanted);
       if (!member) throw new CommitRefusedError(`${p.changeTo} isn't in this household.`);
       next.assignee = member.name;
@@ -623,14 +629,14 @@ export async function commitIuiBeat(
     if (!p.change) {
       // A model update without a named change: title / assignee as given.
       next.title = p.title || task.title;
-      next.assignee = p.assignee || task.assignee;
+      next.assignee = resolveSelfName(p.assignee, currentMember?.name) || task.assignee;
     }
     await updateTask(next);
     wrote = true;
     reverse = { write, entityId: task.id, taskSnapshot: { ...task } };
     eventNote =
       p.change === 'move'
-        ? `Moved to ${next.due}`
+        ? `Now due ${next.due}`
         : p.change === 'reassign'
           ? `Now ${next.assignee}'s`
           : p.change === 'rename'

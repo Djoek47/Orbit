@@ -87,7 +87,7 @@ assert.match(tabBar, /keyboardUp \? 2 : Math\.max\(insets\.bottom/, 'the safe-ar
 
 // Tap-to-edit reaches the fields people actually want to fix.
 const field = read('components/orbit/poppins-stage/iui-inline-field.tsx');
-assert.match(field, /poppinsUiOrchestrator\.freeze\(\)/, 'editing pauses the hold');
+assert.match(field, /poppinsUiOrchestrator\.beginTouchEdit\(\)/, 'editing pauses the hold, and the card then waits for Save');
 assert.match(field, /poppinsUiOrchestrator\.unfreeze\(\)/, 'and resumes it');
 assert.match(field, /next !== value\.trim\(\)/, 'an unchanged value is not a turn');
 assert.match(field, /selectTextOnFocus/, 'a correction starts selected');
