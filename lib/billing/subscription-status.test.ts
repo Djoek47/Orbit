@@ -140,6 +140,6 @@ assert.match(paywall, /styles\.accountChip/, 'Account is its own visible button'
 assert.match(paywall, /name="settings"/);
 const iap = read('lib/billing/iap.ts');
 assert.match(read('lib/billing/manage-subscriptions.ts'), /showManageSubscriptionsIOS/, 'cancel goes to Apple');
-assert.match(iap, /not available from the App Store yet/);
+assert.match(iap, /Couldn't reach the App Store for this plan/);
 
 console.log('subscription-status: ok');

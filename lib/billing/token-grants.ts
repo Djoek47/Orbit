@@ -28,12 +28,27 @@ const keyFor = (householdId: string) => `orbit.token-grants.${householdId}`;
 /** In-memory bank when AsyncStorage is unavailable (Node unit tests). */
 const memoryBanks = new Map<string, TokenGrant[]>();
 
+/**
+ * One network read per household at a time, shared for a couple of seconds. Every trip orb,
+ * the credits row and the paywall each asked on their own — 25 identical requests in the same
+ * instant showed in the server logs.
+ */
+const remoteInFlight = new Map<string, { at: number; promise: ReturnType<typeof loadRemote> }>();
+const REMOTE_SHARE_MS = 2500;
+function loadRemoteShared(householdId: string): ReturnType<typeof loadRemote> {
+  const hit = remoteInFlight.get(householdId);
+  if (hit && Date.now() - hit.at < REMOTE_SHARE_MS) return hit.promise;
+  const promise = loadRemote(householdId);
+  remoteInFlight.set(householdId, { at: Date.now(), promise });
+  return promise;
+}
+
 export async function loadTokenGrants(
   householdId: string | null | undefined
 ): Promise<TokenGrant[]> {
   const local = await loadLocal(householdId);
   if (!isPersistedHouseholdId(householdId)) return local;
-  const remote = await loadRemote(householdId!);
+  const remote = await loadRemoteShared(householdId!);
   if (!remote) return local;
   // Merge — never replace local banked credits with an empty/partial remote list.
   const merged = mergeTokenGrants(local, remote);
@@ -101,6 +116,7 @@ export async function saveTokenGrants(
   grants: TokenGrant[]
 ): Promise<void> {
   if (!householdId) return;
+  remoteInFlight.delete(householdId);
   await saveLocal(householdId, grants);
   notifyGrants(householdId, grants);
   if (!isPersistedHouseholdId(householdId)) return;

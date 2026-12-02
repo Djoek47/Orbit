@@ -594,16 +594,21 @@ export async function purchasePremium(
 
   return withNativeIap(async (iap) => {
     await iap.initConnection();
-    const listed = await iap.fetchProducts({
-      skus: [product.productId],
-      type: 'subs',
-    });
-    // Asking StoreKit to buy a product it did not return fails with "SKU not found". Say
-    // what that means instead: until Apple approves the subscription it cannot be sold.
-    if (!Array.isArray(listed) || listed.length === 0) {
-      throw new Error(
-        'This plan is not available from the App Store yet. It opens once Apple approves it — try again later.'
-      );
+    // Look the plan up the same way the price row does (both plans in one request), and try
+    // twice: a lone single-product lookup came back empty on the live App Store while the
+    // same plan's price was showing, and the buy button then refused with "not available".
+    const hasPlan = (rows: unknown) =>
+      Array.isArray(rows) &&
+      rows.some((row) => productIdFromStoreItem(row as Record<string, unknown>) === product.productId);
+    let listed: unknown = await iap.fetchProducts({ skus: SUBSCRIPTION_IDS, type: 'subs' }).catch(() => []);
+    if (!hasPlan(listed)) {
+      await new Promise((r) => setTimeout(r, 800));
+      listed = await iap.fetchProducts({ skus: [product.productId], type: 'subs' }).catch(() => []);
+    }
+    // Still nothing: say so plainly. Never claim the plan isn't approved — we can't know that
+    // from here, and it was wrong the one time it showed live.
+    if (!hasPlan(listed)) {
+      throw new Error("Couldn't reach the App Store for this plan. Check your connection and try again.");
     }
 
     const requestedAt = Date.now();

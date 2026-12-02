@@ -335,6 +335,16 @@ export default function PremiumScreen() {
           : `${plan} is active, ${price}. A confirmation email is on its way${inbox}.`
       );
       void sub.refresh();
+      // Record it on the household now. The access provider only re-read StoreKit when the app
+      // came back to the foreground, so a fresh purchase never reached the server and the
+      // household kept showing the old period ("Ends today", "covered until Nov 26").
+      await access.refresh().catch(() => undefined);
+      if (household?.id) {
+        const { latestStoreKitPurchase, syncHouseholdEntitlement } = await import('@/lib/billing/iap');
+        const bought = latestStoreKitPurchase();
+        if (bought) await syncHouseholdEntitlement(household.id, bought).catch(() => undefined);
+        await refreshHousehold().catch(() => undefined);
+      }
       await setPremiumOnboardingGate('started');
       await new Promise((r) => setTimeout(r, 700));
       await leave('started');

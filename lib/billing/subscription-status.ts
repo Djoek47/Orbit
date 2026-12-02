@@ -229,7 +229,10 @@ export function subscriptionSummary(
   const endMs = endsAt ? new Date(endsAt).getTime() : NaN;
   const msLeft = Number.isFinite(endMs) ? Math.max(0, endMs - now.getTime()) : 0;
   // Same rounding as the trial countdown card, so the two never disagree.
-  const daysLeft = Math.floor(msLeft / DAY_MS);
+  // The period's end already passed but access is still on (the grace while a renewal is
+  // reported): -1, read as "Renewal due", never "Ends today" for a date weeks ago.
+  const overdue = Number.isFinite(endMs) && endMs < now.getTime();
+  const daysLeft = overdue ? -1 : Math.floor(msLeft / DAY_MS);
   const total = periodDays(entitlement.productId, entitlement.inTrial);
   const remaining = Math.max(0, Math.min(1, msLeft / (total * DAY_MS)));
   const date = shortDate(endsAt) ?? 'the end of this period';
@@ -246,8 +249,12 @@ export function subscriptionSummary(
       renewal.willRenew === true ? `First charge ${date}` : cancelled ? `Access ends ${date}` : `Trial ends ${date}`;
     tone = cancelled || daysLeft <= 2 ? 'warn' : 'good';
   } else {
-    statusLabel = cancelled ? 'Cancelled' : 'Active';
-    nextLine = cancelled ? `Ends ${date}` : `Renews ${date}`;
+    statusLabel = cancelled ? 'Cancelled' : overdue ? 'Renewing' : 'Active';
+    nextLine = cancelled
+      ? `Ends ${date}`
+      : overdue
+        ? `Was due ${date} · waiting for Apple to confirm`
+        : `Renews ${date}`;
     tone = cancelled ? 'warn' : 'good';
   }
 
@@ -266,7 +273,8 @@ export function subscriptionSummary(
 
 /** "3 days left" · "1 day left" · "Ends today" */
 export function daysLeftLabel(days: number): string {
-  if (days <= 0) return 'Ends today';
+  if (days < 0) return 'Renewal due';
+  if (days === 0) return 'Ends today';
   return `${days} day${days === 1 ? '' : 's'} left`;
 }
 
