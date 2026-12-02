@@ -139,6 +139,8 @@ export function syncPayloadFromPurchase(
   inTrial: boolean;
   environment: string | null;
   willRenew: boolean | null;
+  /** Apple's signed transaction (StoreKit 2 JWS); the server reads the purchase from it. */
+  signedTransaction?: string;
 } | null {
   const productId = String(purchase.productId ?? purchase.currentPlanId ?? '');
   const original = String(
@@ -162,5 +164,8 @@ export function syncPayloadFromPurchase(
     inTrial: isFreeTrialOffer(purchase.offerIOS as OfferLike),
     environment: typeof env === 'string' ? env : null,
     willRenew: typeof renewal?.willAutoRenew === 'boolean' ? renewal.willAutoRenew : null,
+    ...(typeof purchase.purchaseToken === 'string' && purchase.purchaseToken.split('.').length === 3
+      ? { signedTransaction: purchase.purchaseToken }
+      : {}),
   };
 }

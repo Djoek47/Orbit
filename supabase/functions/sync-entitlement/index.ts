@@ -7,14 +7,22 @@
  *
  * Trust model (same as grant-token-pack): authenticated, active owner/admin of the household,
  * product id on the allow-list, expiry within sane bounds, and one Apple subscription per
- * household via a unique original_transaction_id. Signed-transaction verification against the
- * App Store Server API is still to do — see the TODO below — and should land before scale.
+ * household via a unique original_transaction_id. From 1.3.1 the phone also sends Apple's signed
+ * transaction, and the purchase facts are read from it after verifying Apple's signature.
  *
  * Only ever moves a household forward: it records an active trial or paid period. It never
  * clears one, because "this phone has no subscription" does not mean "this house has none" —
  * another admin may be the one paying. Lapsing happens on its own when premium_expires_at passes.
  */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
+import {
+  AppleJwsError,
+  isTrialTransaction,
+  verifyAppleJws,
+  type AppleTransaction,
+} from '../_shared/apple-jws.ts';
+
+const BUNDLE_ID = 'app.choremaxx.household';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -48,16 +56,49 @@ Deno.serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
     const householdId = typeof body.householdId === 'string' ? body.householdId : null;
-    const productId = typeof body.productId === 'string' ? body.productId : null;
-    const originalTransactionId =
+    let productId = typeof body.productId === 'string' ? body.productId : null;
+    let originalTransactionId =
       typeof body.originalTransactionId === 'string' ? body.originalTransactionId.trim() : '';
-    const expiresAtMs = typeof body.expiresAtMs === 'number' ? body.expiresAtMs : NaN;
-    const inTrial = body.inTrial === true;
+    let expiresAtMs = typeof body.expiresAtMs === 'number' ? body.expiresAtMs : NaN;
+    let inTrial = body.inTrial === true;
     const willRenew = typeof body.willRenew === 'boolean' ? body.willRenew : null;
-    const environment =
+    let environment =
       typeof body.environment === 'string' && ENVIRONMENTS.has(body.environment)
         ? body.environment
         : null;
+
+    // Apple's signed transaction (StoreKit 2 JWS, sent from 1.3.1 on). When present, every
+    // fact about the purchase comes from Apple's signed payload, never from the request.
+    // Without it (builds up to 1.3.0) the old trust-the-admin path stays open until
+    // REQUIRE_SIGNED_TRANSACTION=1 is set, once old builds are gone.
+    const signed = typeof body.signedTransaction === 'string' ? body.signedTransaction : '';
+    let verified = false;
+    const strict = Deno.env.get('REQUIRE_SIGNED_TRANSACTION') === '1';
+    let t: AppleTransaction | null = null;
+    if (signed) {
+      try {
+        t = await verifyAppleJws<AppleTransaction>(signed);
+      } catch (error) {
+        const reason = error instanceof AppleJwsError ? error.message : 'verify_failed';
+        console.warn('sync-entitlement: signed transaction rejected', reason, error instanceof Error ? error.message : '');
+        // Until strict mode, a failed check falls back to the old path rather than lock out a
+        // paying household; the log shows whether real Apple payloads ever fail.
+        if (strict) return json({ error: 'invalid_signed_transaction', reason }, 400);
+      }
+    } else if (strict) {
+      return json({ error: 'signed_transaction_required' }, 400);
+    }
+    if (t) {
+      if (t.bundleId !== BUNDLE_ID) return json({ error: 'wrong_app' }, 400);
+      if (t.revocationDate) return json({ ok: true, ignored: 'revoked' });
+      productId = t.productId;
+      originalTransactionId = String(t.originalTransactionId ?? '').trim();
+      expiresAtMs = typeof t.expiresDate === 'number' ? t.expiresDate : NaN;
+      inTrial = isTrialTransaction(t);
+      environment = t.environment && ENVIRONMENTS.has(t.environment) ? t.environment : null;
+      verified = true;
+      console.log('sync-entitlement: verified signed transaction', t.environment ?? '');
+    }
 
     if (!householdId || !productId || !originalTransactionId || !Number.isFinite(expiresAtMs)) {
       return json({ error: 'invalid_body' }, 400);
@@ -100,9 +141,8 @@ Deno.serve(async (req) => {
       return json({ error: 'forbidden' }, 403);
     }
 
-    // TODO(P0 App Store): verify the signed transaction (JWS) against the App Store Server API
-    // before trusting originalTransactionId and expiresAtMs. Until then this trusts an
-    // authenticated admin, which matches grant-token-pack.
+    // Signed transactions are verified above (_shared/apple-jws.ts). Unsigned reports from
+    // old builds are still trusted from an authenticated admin until REQUIRE_SIGNED_TRANSACTION.
 
     // One subscription, one household. If this subscription already unlocks another household,
     // it may only move if the same person bought it — e.g. an admin who started a new house.
@@ -178,7 +218,7 @@ Deno.serve(async (req) => {
       await admin.from('households').update({ trial_used_at: now }).eq('id', householdId).is('trial_used_at', null);
       await admin.from('profiles').update({ trial_used_at: now }).eq('id', user.id).is('trial_used_at', null);
     }
-    return json({ ok: true, premium: updated });
+    return json({ ok: true, verified, premium: updated });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : String(error) }, 500);
   }
