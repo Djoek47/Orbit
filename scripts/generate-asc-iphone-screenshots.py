@@ -23,17 +23,18 @@ CREAM = (247, 232, 207)
 SUBTLE = (226, 196, 158)
 
 # (output name, capture file, headline, subline, glow colour)
+# Headlines: the admin's slogans (Nov 1 brief) where a screen exists; same capitals style for the rest.
 SHOTS = [
-    ("01-home", "home.png", "Everyone knows\nwhat's theirs to do", "Today's tasks for the whole house", (232, 120, 70)),
-    ("02-poppins", "poppins.png", "Poppins keeps the\nhouse in step", "Talk or type. Poppins sets it up.", (236, 110, 170)),
-    ("03-tasks", "tasks.png", "Chores and homework,\nclearly assigned", "XP for every task done on time", (232, 120, 70)),
-    ("04-switch", "activity.png", "One tap.\nSwitch between kids.", "Set the roles. Everyone gets their own view.", (110, 200, 170)),
-    ("05-ranks", "ranks.png", "Win The\nWeek's Crown", "XP, streaks and rankings for the family", (240, 190, 70)),
-    ("06-rewards", "rewards.png", "Rewards\nyour way", "Pick from the library or mint your own", (120, 200, 110)),
-    ("07-health", "health.png", "See how the house\nis really doing", "Completion, streaks and open tasks", (70, 200, 150)),
-    ("08-groceries", "groceries.png", "A shared list that\nsorts itself", "Every item lands in the right aisle", (232, 120, 70)),
-    ("09-shopping", "shopping.png", "Shop in\nwalking order", "Your list, sorted by aisle", (220, 160, 80)),
-    ("10-trips", "trips.png", "One drive,\nevery errand", "All the day's stops in one route", (70, 180, 240)),
+    ("01-game", "home.png", "MAKE CHORES\nTHE GAME OF\nTHE HOUSE", "Today's tasks for the whole family", (232, 120, 70)),
+    ("02-ownership", "tasks.png", "EVERYONE KNOWS\nEXACTLY WHAT\u2019S\nTHEIRS", "Each kid sees their own tasks and XP", (232, 120, 70)),
+    ("03-switch", "activity.png", "SWITCH KIDS\nINSTANTLY ON A\nSHARED DEVICE", "Set the roles. Everyone gets their own view.", (110, 200, 170)),
+    ("04-health", "health.png", "SEE WHO\u2019S\nACTUALLY DOING\nTHE WORK", "Completion, streaks and open tasks", (70, 200, 150)),
+    ("05-motivation", "ranks.png", "CHORES THEY\u2019LL\nFIGHT TO FINISH", "XP, streaks and The Week's Crown", (240, 190, 70)),
+    ("06-rewards", "rewards.png", "TURN CHORES INTO\nREAL REWARDS", "Pick from the library or mint your own", (120, 200, 110)),
+    ("07-poppins", "poppins.png", "POPPINS KEEPS\nTHE HOUSE\nIN STEP", "Talk or type. Poppins sets it up.", (236, 110, 170)),
+    ("08-groceries", "groceries.png", "A SHARED LIST\nTHAT SORTS\nITSELF", "Every item lands in the right aisle", (232, 120, 70)),
+    ("09-shopping", "shopping.png", "SHOP IN\nWALKING ORDER", "Your list, sorted by aisle", (220, 160, 80)),
+    ("10-trips", "trips.png", "ONE DRIVE,\nEVERY ERRAND", "All the day's stops in one route", (70, 180, 240)),
 ]
 
 
@@ -126,6 +127,11 @@ def mix(a, b, t):
 def render(cap_dir, out_dir, spec):
     name, src, head, sub, glow = spec
     HEAD, SUB = fonts()
+    size = HEAD.size
+    probe = ImageDraw.Draw(Image.new("RGB", (8, 8)))
+    while probe.multiline_textbbox((0, 0), head, font=HEAD, spacing=round(10 * S))[2] > W - round(184 * S):
+        size -= 2
+        HEAD = HEAD.font_variant(size=size)
     canvas = background(glow)
     x, y = round(92 * S), round(168 * S)
     # gold into a lighter version of the screen's accent, so each headline picks up its page colour
