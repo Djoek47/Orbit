@@ -306,7 +306,7 @@ async function main() {
     assert.ok(gateBlock.includes('return;'), 'the partial branch returns');
     assert.ok(!gateBlock.includes('planLocally'), 'partials never plan');
     assert.ok(gateBlock.includes('lastUtteranceRef.current = text'), 'partials keep the utterance current');
-    assert.ok(controller.indexOf('planLocally(text)', finalGate) > finalGate, 'finals plan');
+    assert.ok(controller.indexOf('planLocally(joined)', finalGate) > finalGate, 'finals plan');
     const session = src('lib/voice/poppins-voice-session.ts');
     assert.equal((session.match(/final: true/g) ?? []).length, 2, 'final only on completed + typed');
     assert.match(controller, /source: 'model'/, 'model plans are marked as such');

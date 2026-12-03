@@ -5,7 +5,8 @@
  */
 
 import { formatLocalDate } from '@/lib/streaks/local-date';
-import { prepareUtterance, sanitizeActs } from '@/lib/poppins/understand';
+import { capitalizeFirst, cleanActTitle, prepareUtterance, sanitizeActs, sentenceCase } from '@/lib/poppins/understand';
+import { handOver, speakerAssignee, splitCorrection } from '@/lib/poppins/speech-reading';
 import { isHomeworkUtterance, parseHomeworkUtterance } from '@/lib/poppins/homework-parse';
 import { isEventUtterance, parseEventUtterance } from '@/lib/poppins/event-parse';
 import { parseTripUtterance, type TripPlace } from '@/lib/poppins/trip-parse';
@@ -40,6 +41,7 @@ import {
   wantsFullEditor,
   looksLikeSpokenSentence,
   type ExistingChoreTitle,
+  CHORE_PHRASE_START,
 } from '@/lib/poppins/catalog-match';
 
 /** B4 — refuse these as grocery names / task titles. */
@@ -91,7 +93,7 @@ export function taskPhraseFromUtterance(text: string, memberNames: string[] = []
   }
 
   // The person as the subject: "have/get/ask/tell Mia (to) …", "Mia should/needs to …".
-  s = s.replace(new RegExp(String.raw`^\s*(?:have|get|ask|tell|let)\s+${who}\s+(?:to\s+)?`, 'i'), ' ');
+  s = s.replace(new RegExp(String.raw`^\s*(?:have|get|ask|tell|let|remind)\s+${who}\s+(?:to\s+)?`, 'i'), ' ');
   s = s.replace(
     new RegExp(
       String.raw`^\s*${who}\s+(?:should|needs\s+to|has\s+to|must|can|could|will|is\s+going\s+to|is\s+gonna)\s+`,
@@ -380,13 +382,65 @@ function parseHouseholdIntentRaw(
     return [eventAction];
   }
 
-  if (isChoreAssignIntent(text, { excludeNames: memberNames })) {
-    const match = matchLibraryIntent(text, memberNames, selfName);
+  if (
+    isChoreAssignIntent(text, { excludeNames: memberNames }) ||
+    // "can you add clean my car": a chore verb phrase after the request is a task.
+    CHORE_PHRASE_START.test(chorePhrase(taskPhraseFromUtterance(text, memberNames)))
+  ) {
+    return [readChoreSentence(text, opts)];
+  }
+
+  return [];
+}
+
+/**
+ * A chore request read from the words alone: the thing, the person, the day, the repeat.
+ * The one place a local task reading happens — the planner's chore branch and the card
+ * enrichment both use it, so they can't disagree (the enrichment used to re-read the whole
+ * sentence and overwrite a clean name with "Jack the Dishes" or "Task to Me").
+ */
+export function readChoreSentence(text: string, opts?: HouseholdIntentOpts): Record<string, unknown> {
+  const memberNames = opts?.memberNames ?? [];
+  const selfName = opts?.selfName;
+    // "wash the windows, no actually make it Saturday": the chore comes from what was said
+    // first, the person and the day from the correction when it names them.
+    const { said, correction } = splitCorrection(text);
+    const given = handOver(said, memberNames);
+    const match = matchLibraryIntent(said, memberNames, selfName);
     // Resolve the title from the task itself — not the openers, the person, or the day,
     // which are slots of their own ("and walk the dog for Mia" → "walk the dog").
-    const phrase = taskPhraseFromUtterance(text, memberNames);
-    const resolved = resolvePoppinsChoreTitle(phrase || text, { existingTasks: opts?.existingTasks });
-    const rawTitle = resolved.title?.trim() ?? '';
+    const plain = chorePhrase(given ? given.what : taskPhraseFromUtterance(said, memberNames));
+    // Speech-to-text debris before the chore ("I'll set desk for to wash my car"): when the
+    // words don't start with the chore, take the verb + object found inside them.
+    const found = !given && !CHORE_PHRASE_START.test(plain) ? extractSpokenChoreTitle(said) : undefined;
+    const phrase = found ? found.toLowerCase() : plain;
+    const resolved = phrase
+      ? resolvePoppinsChoreTitle(phrase, { existingTasks: opts?.existingTasks })
+      : { title: '' as string, libraryTaskId: undefined, category: undefined, provisional: false };
+    // The name is what the person said ("Clean my car", "Rake the leaves"). The library only
+    // names a lone noun ("dishes" → "Wash the dishes") and supplies category and points.
+    const phraseWords = phrase.split(/\s+/).filter(Boolean).length;
+    // The library's wording only when it's the same chore said more fully ("wash car" →
+    // "Wash the car"); otherwise the person's own words.
+    const SMALL = /^(?:a|an|the|my|our|your|his|her|their|some|to|of|on|in|for)$/i;
+    const big = (t: string) =>
+      [...new Set(t.toLowerCase().split(/\s+/).filter((w) => w && !SMALL.test(w)))].sort().join(' ');
+    const libSaysSame =
+      Boolean(resolved.title && resolved.libraryTaskId) &&
+      !resolved.provisional &&
+      (resolved.title ?? '').toLowerCase() !== phrase.toLowerCase() &&
+      big(resolved.title ?? '') === big(phrase);
+    const named =
+      libSaysSame
+        ? resolved.title!
+        : phraseWords >= 2
+        ? sentenceCase(phrase, memberNames)
+        : resolved.title && !resolved.provisional
+          ? resolved.title
+          : phrase
+            ? sentenceCase(phrase, memberNames)
+            : '';
+    const rawTitle = cleanActTitle(named, { memberNames, selfName });
     const domainOnly =
       Boolean(match.domainLabel) &&
       !resolved.libraryTaskId &&
@@ -395,16 +449,20 @@ function parseHouseholdIntentRaw(
       !rawTitle || /^(task|chore)$/i.test(rawTitle) || domainOnly || isFillerItemName(rawTitle)
         ? ''
         : rawTitle;
-    const due = dueLabelFromUtterance(text);
-    const named =
+    const due = (correction && dueLabelFromUtterance(correction)) || dueLabelFromUtterance(said);
+    const correctedWho = correction ? memberNameIn(correction, memberNames) ?? speakerAssignee(correction, selfName) : undefined;
+    const who =
+      correctedWho ??
+      given?.who ??
       match.assignee ??
-      text.match(/\b(?:for|to)\s+([A-Z][a-zA-Z]+)\b/)?.[1];
-    const assignee = named && named.toLowerCase() !== 'me' ? named : match.assignee;
+      speakerAssignee(said, selfName) ??
+      said.match(/\b(?:for|to)\s+([A-Z][a-zA-Z]+)\b/)?.[1];
+    const assignee = who && !/^(?:me|myself)$/i.test(who) ? who : match.assignee;
     const useCatalog = Boolean(resolved.libraryTaskId);
     const homework = isHomeworkIntent(text) || resolved.category === 'homework_education';
-    return [
-      {
+    return {
         type: 'create_task_draft',
+        localRead: true,
         title,
         assignee,
         due,
@@ -416,11 +474,34 @@ function parseHouseholdIntentRaw(
         taskQuery: useCatalog ? undefined : match.taskQuery,
         repeat: repeatFromUtterance(text),
         provisional: resolved.provisional === true,
-      },
-    ];
+      };
   }
 
-  return [];
+const FILLERS = /\b(?:um+|uh+|er+|erm|hmm+|like|basically|you know|kind of|sort of|i guess|actually|just)\b[,]?/gi;
+const COMMAND_FRAME =
+  /^(?:please\s+)?(?:add|create|make|put|new|assign|schedule|set\s+up|give|start)(?:\s+(?:me|us|it))?(?:\s+(?:a|an|the|new|another|one))*(?:\s+(?:task|chore|to-?do|reminder|job))?(?:\s+(?:called|named|for|to|that\s+says|saying|is))?\s+/i;
+
+/**
+ * The chore words alone: fillers out ("uh", "basically"), and the command wrapped around the
+ * chore ("add a task called …", "create a new task …", "add …") peeled off, however many
+ * times it was said. "add a task to to clean the garage" → "clean the garage".
+ */
+export function chorePhrase(raw: string): string {
+  let s = ` ${raw} `.replace(FILLERS, ' ').replace(/\s+/g, ' ').trim();
+  for (let i = 0; i < 5; i++) {
+    const next = s.replace(COMMAND_FRAME, '').replace(/^(?:to|for|and|so|then)\s+/i, '').trim();
+    if (next === s) break;
+    s = next;
+  }
+  // A frame with nothing after it ("add a task", "add the task to") leaves only glue.
+  if (/^(?:(?:add|create|make|put|new|assign|a|an|the|task|chore|to-?do|reminder|to|for|and|with|on|at|of|my|our)\s*)+$/i.test(s)) return '';
+  return s.replace(/[.,!?;:]+$/g, '').trim();
+}
+
+/** A household member named anywhere in the words, as they're written in the household. */
+function memberNameIn(text: string, memberNames: string[]): string | undefined {
+  const lower = ` ${text.toLowerCase()} `;
+  return memberNames.find((n) => n.trim() && new RegExp(`[^\\p{L}]${n.trim().toLowerCase().replace(/[.*+?^\${}()|[\]\\]/g, '\\$&')}[^\\p{L}]`, 'u').test(lower));
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -500,74 +581,49 @@ function enrichTaskDraft(
     typeof action.assignee === 'string' && action.assignee.trim()
       ? action.assignee
       : utterance.match(/\b([A-Z][a-zA-Z]{1,20})\s*,/)?.[1];
-  const groceryRewrite = namedAssignee ? null : groceryRewriteFromDraft(action, utterance);
+  const choreSaid = CHORE_PHRASE_START.test(chorePhrase(taskPhraseFromUtterance(utterance, opts?.memberNames ?? [])));
+  const groceryRewrite = namedAssignee || choreSaid ? null : groceryRewriteFromDraft(action, utterance);
   if (groceryRewrite?.length) {
     return groceryRewrite[0]!;
   }
 
-  const match = matchLibraryIntent(utterance, opts?.memberNames, opts?.selfName);
-  const next = { ...action };
-  if (match.assignee && !next.assignee) next.assignee = match.assignee;
-  if (match.domainId && !next.category) next.category = match.domainId;
-  const due = dueLabelFromUtterance(utterance);
-  if (due && !next.due) next.due = due;
-  const spoken = repeatFromUtterance(utterance);
-  if (spoken && !next.repeat) next.repeat = spoken;
-  const existingTitle = String(next.title ?? '').trim();
-  // In a sentence with several acts ("clean the dishes then vacuum"), the whole sentence is
-  // not this act's title — the clause already gave it one.
-  const severalActs = /\s(?:then|and also|also|plus|after that)\s|[.;!?]\s/i.test(utterance);
-  const heard = severalActs && existingTitle ? '' : extractSpokenChoreTitle(utterance);
-  const resolved = resolvePoppinsChoreTitle(existingTitle || heard || utterance, {
-    existingTasks: opts?.existingTasks,
-  });
-  if (heard) {
-    // Prefer a confident catalog match over a free-text extract.
-    if (resolved.libraryTaskId && resolved.title && !resolved.provisional) {
-      next.title = resolved.title;
-      next.libraryTaskId = resolved.libraryTaskId;
-      next.category = resolved.category ?? next.category;
+  const next: Record<string, unknown> = { ...action };
+  if (next.localRead === true) {
+    // Already read from these exact words by readChoreSentence — trust it.
+    delete next.localRead;
+  } else {
+    // A plan from elsewhere (the model, a compound clause): its name is cleaned with the same
+    // rules, and whatever it left out comes from reading the words.
+    const severalActs = /\s(?:then|and also|also|plus|after that)\s|[.;!?]\s/i.test(utterance);
+    const local = severalActs ? null : readChoreSentence(utterance, opts);
+    const ctx = { memberNames: opts?.memberNames ?? [], selfName: opts?.selfName };
+    const cleaned = cleanActTitle(String(next.title ?? ''), ctx);
+    // A room or area alone ("kitchen") is where, not what — the card asks for the chore.
+    const area = String(matchLibraryIntent(utterance, ctx.memberNames, ctx.selfName).domainLabel ?? '');
+    const proposed = area && cleaned.toLowerCase() === area.toLowerCase() ? '' : cleaned;
+    const localTitle = String(local?.title ?? '');
+    if (proposed && !looksLikeSpokenSentence(proposed)) {
+      next.title = capitalizeFirst(proposed);
+      if (!next.libraryTaskId) {
+        const resolved = resolvePoppinsChoreTitle(proposed, { existingTasks: opts?.existingTasks });
+        if (resolved.libraryTaskId && !resolved.provisional) {
+          next.libraryTaskId = resolved.libraryTaskId;
+          next.category = next.category ?? resolved.category;
+        }
+      }
     } else {
-      next.title = heard;
-      if (resolved.libraryTaskId && !resolved.provisional) {
-        next.libraryTaskId = resolved.libraryTaskId;
-        next.category = resolved.category ?? next.category;
-      }
+      next.title = localTitle;
+      if (local?.libraryTaskId && !next.libraryTaskId) next.libraryTaskId = local.libraryTaskId;
+      if (local?.taskQuery && !next.taskQuery) next.taskQuery = local.taskQuery;
     }
-  } else if (resolved.title && !looksLikeSpokenSentence(resolved.title) && !resolved.provisional) {
-    next.title = resolved.title;
-    if (resolved.libraryTaskId && !next.libraryTaskId) {
-      next.libraryTaskId = resolved.libraryTaskId;
-      next.category = resolved.category ?? next.category;
+    for (const key of ['assignee', 'due', 'repeat', 'category'] as const) {
+      if (!next[key] && local?.[key]) next[key] = local[key];
     }
-  } else if (!existingTitle || looksLikeSpokenSentence(existingTitle)) {
-    next.title = '';
-    if (match.task && !next.libraryTaskId && !match.taskQuery) {
-      next.libraryTaskId = match.task.id;
-      next.title = match.task.name;
-      next.category = match.task.domainId;
-    } else if (match.taskQuery) {
-      next.taskQuery = match.taskQuery;
-      // Domain-only queries (kitchen, laundry) stay empty — pick from catalog.
-      const domainOnly =
-        Boolean(match.domainLabel) &&
-        match.taskQuery.toLowerCase() === String(match.domainLabel).toLowerCase();
-      if (!domainOnly) {
-        next.title = toChoreDisplayTitle(match.taskQuery);
-      }
-    }
-  }
-  if (match.taskQuery && !next.taskQuery) next.taskQuery = match.taskQuery;
-  // Prefer the spoken object over a provisional fuzzy library miss.
-  if (match.taskQuery && (resolved.provisional || looksLikeSpokenSentence(String(next.title ?? '')))) {
-    const domainOnly =
-      Boolean(match.domainLabel) &&
-      match.taskQuery.toLowerCase() === String(match.domainLabel).toLowerCase();
-    if (!domainOnly) {
-      next.title = toChoreDisplayTitle(match.taskQuery);
-    }
-    if (resolved.provisional) {
-      delete next.libraryTaskId;
+    if (!local) {
+      const due = dueLabelFromUtterance(utterance);
+      if (due && !next.due) next.due = due;
+      const spoken = repeatFromUtterance(utterance);
+      if (spoken && !next.repeat) next.repeat = spoken;
     }
   }
   if (typeof next.title !== 'string') next.title = '';
@@ -584,7 +640,7 @@ function enrichTaskDraft(
   if (isHomeworkIntent(utterance) || next.category === 'homework_education') {
     next.category = 'homework_education';
   }
-  if (!namedAssignee) {
+  if (!namedAssignee && !choreSaid) {
     const postRewrite = groceryRewriteFromDraft(next, utterance);
     if (postRewrite?.length) return postRewrite[0]!;
   }

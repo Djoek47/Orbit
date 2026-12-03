@@ -526,8 +526,14 @@ export function wantsSelfAssignee(text: string): boolean {
 export function dueLabelFromUtterance(text: string): string | undefined {
   const lower = text.toLowerCase();
   if (/\btomorrow\b/.test(lower)) return 'Tomorrow';
-  if (/\btoday\b/.test(lower) || /\bevery day\b/.test(lower) || /\bdaily\b/.test(lower)) return 'Today';
-  if (/\bthis week\b/.test(lower)) return 'This week';
+  if (/\b(?:today|tonight|this (?:morning|afternoon|evening))\b/.test(lower) || /\bevery day\b/.test(lower) || /\bdaily\b/.test(lower)) return 'Today';
+  if (/\bnext week\b/.test(lower)) return 'Next week';
+  if (/\bthis week(?:end)?\b/.test(lower)) return 'This week';
+  // "on Friday", "Saturday", "next Tuesday" — the task store reads weekday names.
+  const day = lower.match(/\b(?:on\s+|next\s+|this\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/);
+  if (day && !/\bevery\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/.test(lower)) {
+    return day[1]!.charAt(0).toUpperCase() + day[1]!.slice(1);
+  }
   return undefined;
 }
 
@@ -664,6 +670,12 @@ export function toChoreDisplayTitle(extracted: string): string {
 
 const CHORE_VERBS =
   'clean|wash|tend|load|unload|vacuum|sweep|mop|wipe|fold|put|take|empty|fill|water|feed|walk|mow|rake|organize|sort|pack|unpack|cook|prep|make|do|finish|start|check|fix';
+
+/** Starts like a chore: a household verb followed by what it applies to. */
+export const CHORE_PHRASE_START = new RegExp(
+  `^(?:${CHORE_VERBS}|mow|vacuum|dust|scrub|tidy|declutter|iron|shovel|weed|trim|change|replace|repair|paint|bathe|brush|practice|study|read|call|pick\\s+up|drop\\s+off|throw\\s+out|set|clear)\\s+\\S`,
+  'i'
+);
 
 /**
  * Additive title extract: find a verb + object and compose `Verb object`.
@@ -1060,7 +1072,17 @@ export function resolvePoppinsChoreTitle(
     }
     const lib = matchCatalogForChore(extracted, trimmed);
     if (lib && !isGroceryMetaTask(lib)) {
-      return { title: lib.name, libraryTaskId: lib.id, category: lib.domainId };
+      // The person's own words stay the name when they said a real chore ("take out the
+      // trash", "clean my car"); the library only supplies its category and points. It used
+      // to swap in its own wording — "Take out the garbage", "Clean Car", and "put laundry on
+      // Jack's list" became "Put away folded laundry". A lone noun ("dishes") still takes the
+      // library's fuller name ("Wash the dishes").
+      const said = toChoreDisplayTitle(extracted);
+      // The library's name only when it says the same thing more fully ("Wash Car" → "Wash
+      // the car"): every word the person said is in it. "Trash" is not "garbage".
+      const key = (t: string) => [...new Set(contentTokens(t))].sort().join(' ');
+      const sameThing = key(lib.name) === key(said);
+      return { title: sameThing ? lib.name : said, libraryTaskId: lib.id, category: lib.domainId };
     }
     return { title: toChoreDisplayTitle(extracted) };
   }
@@ -1367,6 +1389,9 @@ export function groceryAddActionsFromUtterance(
   if (!isGroceryAddIntent(text, opts)) return null;
   const itemName = extractItemName(text);
   if (!itemName || /\btask\b/i.test(itemName)) return null;
+  // "add clean my car" / "add rake the leaves": a chore said as a verb phrase is a task, not
+  // something to buy (it used to land on the grocery list as "Clean My Car").
+  if (CHORE_PHRASE_START.test(itemName.trim()) && !/\b(?:grocer|shopping|list)\b/i.test(text)) return null;
   const parts = splitGroceryObjectNames(itemName);
   if (!parts.length) return null;
 

@@ -15,6 +15,21 @@ import {
   resolveRequestedVoice,
 } from './poppins-tools.ts';
 
+/**
+ * How to read people, who talk the way they think. Same rules the app's local reader uses
+ * (lib/poppins/speech-reading.ts), so Max and Base make the same card from the same words.
+ */
+const LISTENING_RAILS = `
+Listening (people ramble, trail off and correct themselves — read the meaning, not the words):
+- If the sentence is unfinished ("add a task to…", "can you…", ends on "for", "and", "the"), do NOT call a tool. Say nothing, or a two-word "Go on." — let them finish.
+- A task title is only the chore itself, 2–6 words, in their words: "so um add a task for Jack to uh take out the trash tomorrow" → title "Take out the trash", assignee "Jack", due "Tomorrow". Never put "add", "task", "to", a person's name, or a day into the title.
+- "me", "myself", "I need to" means the person speaking: pass assignee "me".
+- Self-corrections replace what came before: "wash the windows, no actually make it Saturday" → title "Wash the windows", due "Saturday".
+- "give Jack the dishes" → title "Dishes", assignee "Jack".
+- A chore said on its own ("rake the leaves", "clean my car") is a task with that name; never ask for a category.
+- If you can't tell what the chore is, ask one short question ("What's the task?") instead of guessing a title.
+`;
+
 const IDLE_RAILS = `
 Voice cost rails (smart idle hangup — not a farewell ritual):
 - Prefer ending via end_session when the request is clearly done and the user said thanks/bye or there is no follow-up.
@@ -48,6 +63,7 @@ export function buildPoppinsRealtimeInstructions(input: BuildRealtimeSessionInpu
     `${buildMajordomoSystemPrompt(profileId, memberRole)}\n` +
     'Speak calmly and briefly (one short sentence per beat). Wait for a tap or HOLD before adding another idea.\n' +
     `Idle timing hints: soft idle ~${soft}ms, hangup ~${idle}ms of silence (client-enforced; no spoken check-in).\n` +
+    LISTENING_RAILS +
     IDLE_RAILS +
     (input.capabilityProfile ? `\nCapability focus: ${input.capabilityProfile}.` : '') +
     (input.pageContext ? `\nPage context: ${input.pageContext}` : '') +
@@ -90,7 +106,9 @@ export function buildPoppinsRealtimeSessionConfig(input: BuildRealtimeSessionInp
         },
         turn_detection: {
           type: 'semantic_vad',
-          eagerness: patient ? 'low' : 'medium',
+          // 'low' waits for a finished thought: 'medium' ended turns on a mid-sentence pause
+          // ("add the task to… [breath] …rake the leaves") and acted on the first half.
+          eagerness: 'low',
           create_response: true,
           interrupt_response: !patient,
         },

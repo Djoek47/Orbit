@@ -13,9 +13,10 @@
  * with faces) grew past the body and drew under the dock, which sat on top of it and ate
  * every tap. It now scrolls inside the body and can never reach the dock.
  */
+import { LiveDraftCard } from '@/components/orbit/poppins-stage/live-draft-card';
 import { aiConsentLoaded, aiConsentState, loadAiConsent, requestAiConsent } from '@/lib/ai/ai-consent';
 import { Redirect, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInUp, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -78,7 +79,15 @@ function PoppinsScreenInner() {
   const chromePad = useTabChromePaddingTop();
   const insets = useSafeAreaInsets();
   const { c, isDark, glass, glassBorder } = useOrbitColors();
-  const { orbitPalette, household } = useOrbit();
+  const { orbitPalette, household, currentMember } = useOrbit();
+  // What the live draft card reads: words still being spoken, or typed in the Poppins box.
+  const previewOpts = useMemo(
+    () => ({
+      memberNames: household.members.filter((m) => m.status !== 'removed').map((m) => m.name),
+      selfName: currentMember?.name,
+    }),
+    [household.members, currentMember?.name]
+  );
   const tour = useTourControls();
   const p = usePoppinsController();
   const innerAccess = useAccess();
@@ -335,6 +344,11 @@ function PoppinsScreenInner() {
             </ScrollView>
           ) : (
             <View style={styles.waveWrap}>
+              {p.livePreview || p.draft.trim() ? (
+                <View style={styles.liveDraft}>
+                  <LiveDraftCard text={p.livePreview || p.draft} opts={previewOpts} />
+                </View>
+              ) : null}
               <PoppinsWaveform
                 active={p.visualState === 'listening' || p.visualState === 'speaking'}
                 color={p.stateColor}
@@ -454,6 +468,7 @@ const styles = StyleSheet.create({
   },
   stageTour: { width: '100%' },
   waveWrap: { marginTop: space.lg, width: '100%' },
+  liveDraft: { marginBottom: space.md, paddingHorizontal: space.md, width: '100%' },
   remoteAudio: { height: 0, opacity: 0, width: 0 },
   refillBadge: {
     alignSelf: 'center',

@@ -20,6 +20,7 @@
  * lands so the next one can follow. Nothing is uploaded and nothing talks back. Tap again —
  * or say "that's all" — and the session and the stage close and reset.
  */
+import { isUnfinished } from '@/lib/poppins/speech-reading';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { AppState, Keyboard, Linking } from 'react-native';
@@ -161,6 +162,12 @@ const HOLD_WRITE_TOOLS = new Set([
   'update_task',
   'claim_reward',
 ]);
+
+/** The held first half of a sentence and the rest, if the rest came within a few seconds. */
+function joinFragment(pending: { text: string; at: number } | null, next: string): string {
+  if (!pending || Date.now() - pending.at > 8000) return next.trim();
+  return `${pending.text} ${next}`.replace(/\s+/g, ' ').trim();
+}
 
 export function usePoppinsController() {
   const { c, isDark } = useOrbitColors();
@@ -375,6 +382,10 @@ export function usePoppinsController() {
   kidSessionRef.current = kidSession;
   const voiceFailedRef = useRef(false);
   const lastUtteranceRef = useRef('');
+  /** Words still coming in — spoken (Base or Max) or typed — that the live draft card reads. */
+  const [livePreview, setLivePreview] = useState('');
+  /** Max ended a turn mid-sentence: the first half waits here for the rest. */
+  const pendingFragmentRef = useRef<{ text: string; at: number } | null>(null);
   const billedSpeakRef = useRef(false);
   const voiceSessionIdRef = useRef<string | null>(null);
   const voiceTurnIndexRef = useRef(0);
@@ -736,12 +747,24 @@ export function usePoppinsController() {
       if (!meta?.final) {
         if (!(voiceStateRef.current === 'speaking' && isEchoOfAssistant(text))) {
           lastUtteranceRef.current = text;
+          // The card starts filling in while they talk (tentative until they finish).
+          setLivePreview(joinFragment(pendingFragmentRef.current, text));
         }
         return;
       }
       // Echo guard by content, so a spoken correction over Poppins still lands.
       if (voiceStateRef.current === 'speaking' && isEchoOfAssistant(text)) return;
-      planLocally(text);
+      // A turn the server ended on a breath ("add the task to…"): keep it and read it
+      // together with what comes next, instead of making a card from half a sentence.
+      const joined = joinFragment(pendingFragmentRef.current, text);
+      if (isUnfinished(joined)) {
+        pendingFragmentRef.current = { text: joined, at: Date.now() };
+        setLivePreview(joined);
+        return;
+      }
+      pendingFragmentRef.current = null;
+      setLivePreview('');
+      planLocally(joined);
       return;
     }
     continuityRef.current = rememberTurn(continuityRef.current, householdRef.current.id, {
@@ -1214,6 +1237,8 @@ export function usePoppinsController() {
       });
     } finally {
       setAsking(false);
+      // The live draft stays up until the real card (or the answer) is there — no gap.
+      setLivePreview('');
     }
   };
 
@@ -1260,6 +1285,7 @@ export function usePoppinsController() {
       {
         onLive: (text) => {
           setBaseLive(text);
+          setLivePreview(text);
           if (text) {
             lastUtteranceRef.current = text;
             setBaseAfter(null);
@@ -1909,6 +1935,8 @@ export function usePoppinsController() {
     setThreadOpen,
     draft,
     setDraft,
+    // what the live draft card reads while words are still coming (spoken, not typed)
+    livePreview,
     handleSend,
     liveConnected,
     conversation: poppinsConversation,

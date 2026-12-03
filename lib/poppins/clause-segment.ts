@@ -5,6 +5,7 @@
  * Does not change beat / orchestrator / scene behaviour — intent layer only.
  */
 
+import { looksUnfinished } from '@/lib/voice/utterance-endpointer';
 import {
   intentPlaceNames,
   parseHouseholdIntent,
@@ -284,6 +285,9 @@ export function parseCompoundHouseholdIntent(
   if (!text) return [];
   // Half a sentence ("appointment's name should be", "for next week") — never a card on its own.
   if (isFragment(text)) return [];
+  // Still mid-sentence ("add the task to", "can you") — the rest is coming; a card from this
+  // half would carry "to" into the name.
+  if (looksUnfinished(text)) return [];
 
   // A change to something that exists ("delete the dishes", "move the trash to Friday", "what
   // does Mia have tomorrow") — never a new task named after the sentence.
@@ -338,6 +342,13 @@ export function parseCompoundHouseholdIntent(
       editCtx
     );
     return dup ? { ...dup, sourceUtterance: action.sourceUtterance } : action;
+  });
+
+  // Names read like names on the card: "take out the trash" → "Take out the trash".
+  parsed = parsed.map((action) => {
+    if (!/^(?:create_task|create_task_draft|assign_task)$/.test(String(action.type))) return action;
+    const t = typeof action.title === 'string' ? action.title.trim() : '';
+    return t ? { ...action, title: t.charAt(0).toUpperCase() + t.slice(1) } : action;
   });
 
   // "mark the dishes done" — pin the exact open task, not a substring guess at save time.
