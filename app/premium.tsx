@@ -510,12 +510,16 @@ export default function PremiumScreen() {
       // Follow the same decision that locks or opens the app. The raw device entitlement said
       // "subscribed" while the gate said "locked": Continue left the paywall, the gate sent
       // you straight back, and nothing ever opened.
+      // On a free trial, Subscribe from Poppins must sell the plan: counting the trial as
+      // "already subscribed" hid both plans and turned the button into Continue, which just
+      // went back to the Poppins lock — the page that seemed to reload.
       alreadyPremium={
-        access.ready
+        !upgradeFromTrial &&
+        (access.ready
           ? !access.view.appLocked && isPremiumActive(access.entitlement)
           : entitlement
             ? isPremiumActive(entitlement)
-            : false
+            : false)
       }
       statusMessage={statusMessage}
       errorMessage={errorMessage}
