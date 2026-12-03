@@ -148,6 +148,10 @@ export default function RootLayout() {
                     options={{ headerShown: false, title: 'New Password' }}
                   />
                   <Stack.Screen
+                    name="change-password"
+                    options={{ headerShown: false, title: 'Change Password' }}
+                  />
+                  <Stack.Screen
                     name="create-profile"
                     options={{ headerShown: false, title: 'Create Profile' }}
                   />

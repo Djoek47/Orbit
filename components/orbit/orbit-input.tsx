@@ -15,6 +15,9 @@ type OrbitInputProps = {
   secureTextEntry?: boolean;
   value: string;
   autoFocus?: boolean;
+  /** Lets iOS Keychain / Android autofill fill or save passwords. */
+  textContentType?: TextInputProps['textContentType'];
+  autoComplete?: TextInputProps['autoComplete'];
 };
 
 export function OrbitInput({
@@ -26,6 +29,8 @@ export function OrbitInput({
   secureTextEntry = false,
   value,
   autoFocus,
+  textContentType,
+  autoComplete,
 }: OrbitInputProps) {
   const { c, isDark } = useOrbitColors();
   // Password fields get a Show / Hide button: seeing what you typed is an accessibility need.
@@ -38,6 +43,8 @@ export function OrbitInput({
       <TextInput
         autoCapitalize={autoCapitalize}
         autoFocus={autoFocus}
+        textContentType={textContentType}
+        autoComplete={autoComplete}
         keyboardType={keyboardType}
         onChangeText={onChangeText}
         placeholder={placeholder}

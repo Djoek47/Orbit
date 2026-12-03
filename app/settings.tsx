@@ -1113,6 +1113,19 @@ function SettingsScreenInner() {
                 </View>
               ) : null}
             </SectionCard>
+
+            {currentMember?.role === 'owner' || currentMember?.role === 'admin' ? (
+              <SectionCard title="Sign-in">
+                <SettingsNavRow
+                  icon="lock-outline"
+                  iconColor={accentTheme.primary}
+                  label="Change password"
+                  subtitle={currentUser?.email ?? 'The password you sign in with'}
+                  last
+                  onPress={() => router.push('/change-password' as never)}
+                />
+              </SectionCard>
+            ) : null}
           </>
         ) : null}
 

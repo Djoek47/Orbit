@@ -264,6 +264,75 @@ export const authRepository = {
     }
   },
 
+  /**
+   * How this account signs in, for Settings → Password. `hasPassword` is false for accounts
+   * that only ever used Sign in with Apple: they have no password to change.
+   */
+  async passwordAccount(): Promise<{ email: string | null; hasPassword: boolean }> {
+    if (isMockMode()) {
+      return { email: mockSarah.email ?? null, hasPassword: true };
+    }
+    const supabase = getConfiguredSupabase('authRepository.passwordAccount');
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data.user) return { email: null, hasPassword: false };
+    const providers = new Set(
+      (data.user.identities ?? []).map((identity) => identity.provider)
+    );
+    const appProviders = (data.user.app_metadata?.providers as string[] | undefined) ?? [];
+    appProviders.forEach((p) => providers.add(p));
+    return { email: data.user.email ?? null, hasPassword: providers.has('email') };
+  },
+
+  /**
+   * Change the password while signed in. The current password is checked first (a fresh
+   * sign-in as the same account), so a phone left unlocked can't be used to take the account
+   * over, and so Supabase's "recent sign-in" rule for password changes is met.
+   */
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    if (isMockMode()) {
+      if (currentPassword === newPassword) {
+        throwAuthIssue('generic', { message: 'Choose a password you haven’t used here before.' });
+      }
+      return;
+    }
+    const supabase = getConfiguredSupabase('authRepository.changePassword');
+    const { data: userData } = await supabase.auth.getUser();
+    const email = userData.user?.email;
+    if (!email) {
+      throwAuthIssue('generic', { message: 'This account has no email address to sign in with.' });
+    }
+
+    allowAuthStorageWrites();
+    const { error: checkError } = await supabase.auth.signInWithPassword({
+      email: email as string,
+      password: currentPassword,
+    });
+    if (checkError) {
+      if (isAuthRateLimitMessage(checkError.message) || checkError.status === 429) {
+        throw new AuthRateLimitError();
+      }
+      const msg = (checkError.message ?? '').toLowerCase();
+      if (msg.includes('invalid login') || msg.includes('invalid credentials')) {
+        throwAuthIssue('generic', { message: 'Your current password isn’t right.' });
+      }
+      throwMappedAuthError(checkError);
+    }
+
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) {
+      const code = (error as { code?: string }).code ?? '';
+      if (code === 'same_password' || /different from the old/i.test(error.message ?? '')) {
+        throwAuthIssue('generic', { message: 'Choose a password you haven’t used here before.' });
+      }
+      if (code === 'weak_password') {
+        throwAuthIssue('generic', {
+          message: 'That password is too easy to guess. Try a longer one with a mix of words.',
+        });
+      }
+      throwMappedAuthError(error);
+    }
+  },
+
   async createProfile(user: OrbitUser, input: CreateProfileInput): Promise<OrbitUser> {
     const trimmedName = input.name.trim();
     const avatar =

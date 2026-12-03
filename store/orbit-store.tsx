@@ -464,6 +464,10 @@ type OrbitContextValue = {
   verifyPasswordResetCode: (email: string, code: string) => Promise<void>;
   /** Save the new password once the reset link or code has been accepted. */
   setNewPassword: (password: string) => Promise<void>;
+  /** Signed in: check the current password, then save the new one. */
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  /** Whether this account has a password at all (Apple-only accounts don't). */
+  passwordAccount: () => Promise<{ email: string | null; hasPassword: boolean }>;
   completeTask: (
     taskId: string,
     options?: { forAssignee?: string }
@@ -2118,6 +2122,13 @@ export function OrbitProvider({ children }: PropsWithChildren) {
     await authRepository.setNewPassword(password);
     await trackAnalytics('auth.password_reset_done', {}, analyticsContext);
   };
+
+  const changePassword = async (currentPassword: string, newPassword: string) => {
+    await authRepository.changePassword(currentPassword, newPassword);
+    await trackAnalytics('auth.password_changed', {}, analyticsContext);
+  };
+
+  const passwordAccount = () => authRepository.passwordAccount();
 
   const createProfile = async (input: CreateProfileInput) => {
     if (!currentUser) {
@@ -8214,6 +8225,8 @@ export function OrbitProvider({ children }: PropsWithChildren) {
       forgotPassword,
       verifyPasswordResetCode,
       setNewPassword,
+      changePassword,
+      passwordAccount,
       completeTask,
       submitTaskProof,
       submitProofReply,
