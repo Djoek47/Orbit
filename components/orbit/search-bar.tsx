@@ -117,7 +117,9 @@ export function SearchBar({
         </View>
         <Animated.View style={[styles.cancelWrap, cancelStyle]}>
           <Pressable onPress={handleCancel} accessibilityLabel="Cancel search">
-            <Text style={[styles.cancelText, { color: orbit?.accentTheme.primary ?? orbitColors.primary }]}>
+            <Text
+              numberOfLines={1}
+              style={[styles.cancelText, { color: orbit?.accentTheme.primary ?? orbitColors.primary }]}>
               Cancel
             </Text>
           </Pressable>

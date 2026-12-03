@@ -299,14 +299,15 @@ export function TodayTasksCard({
                           <Pressable
                             accessibilityRole="button"
                             accessibilityLabel={`Open ${row.member.name}'s tasks`}
-                            style={[
+                            // Flattened: Link asChild rejects style arrays on web.
+                            style={StyleSheet.flatten([
                               styles.personChip,
                               styles.personChipPressable,
                               {
                                 borderColor: `${row.color}88`,
                                 backgroundColor: `${row.color}18`,
                               },
-                            ]}>
+                            ])}>
                             {chip}
                           </Pressable>
                         </Link>

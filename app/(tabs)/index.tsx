@@ -18,6 +18,7 @@ import { HomeHouseRulesCard } from '@/components/orbit/home-house-rules-card';
 import { LargeTitleHeader } from '@/components/orbit/large-title-header';
 import { Leaderboard, type LeaderboardEntry } from '@/components/orbit/leaderboard';
 import { PoppinsCard } from '@/components/orbit/poppins-card';
+import { Split, useAdaptive, useScreenPad } from '@/components/orbit/layout/adaptive';
 import { PageEyebrow } from '@/components/orbit/page-eyebrow';
 import { SharedDeviceSwitchMenu } from '@/components/orbit/shared-device-switch-menu';
 import { TaskProofRequestSheet } from '@/components/orbit/task-proof-sheets';
@@ -315,59 +316,13 @@ export default function HomeScreen() {
     };
   }, [currentMember?.id, personalStreak]);
 
-  return (
-    <>
-      <Animated.ScrollView
-        ref={scrollRef}
-        style={[orbitScreen.container, { backgroundColor: orbitPalette.background }]}
-        contentContainerStyle={[
-          orbitScreen.content,
-          styles.pageContent,
-          { paddingTop: chromePad },
-        ]}
-        contentInsetAdjustmentBehavior="never"
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        showsVerticalScrollIndicator
-        persistentScrollbar
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={accentTheme.primary} />
-        }>
-        {/* Header — greeting + avatar (persona switch), date eyebrow. Kept per design-system/06. */}
-        <View style={styles.headerRow}>
-          <View style={styles.headerCopy}>
-            <PageEyebrow>
-              {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
-            </PageEyebrow>
-            <LargeTitleHeader
-              title={`${greetingWord()}, ${firstName}`}
-              scrollY={scrollY}
-              size="compact"
-            />
-            <SharedDeviceSwitchMenu
-              members={household.members}
-              currentMember={currentMember}
-              accentColor={accentTheme.primary}
-              onSwitchPersona={switchPersona}
-            />
-          </View>
-          <Pressable
-            onPress={() => router.push('/settings' as never)}
-            accessibilityRole="button"
-            accessibilityLabel="Open settings">
-            <Avatar
-              name={displayName}
-              emoji={currentMember ? memberDisplayEmoji(currentMember) : undefined}
-              imageUri={
-                currentMember?.avatar && isAvatarImageUri(currentMember.avatar)
-                  ? currentMember.avatar
-                  : undefined
-              }
-              size="l"
-            />
-          </Pressable>
-        </View>
 
+  const screenPad = useScreenPad();
+  const { xwide } = useAdaptive();
+  // iPad: Home splits into two columns (see components/orbit/layout/adaptive). A phone keeps
+  // the single column in its usual order.
+  const homeHouseRules = (
+    <>
         {sharedKidMode ? (
           <TourTarget id="home.houseRules">
           <HomeHouseRulesCard
@@ -378,7 +333,10 @@ export default function HomeScreen() {
           />
           </TourTarget>
         ) : null}
-
+    </>
+  );
+  const homeNotices = (
+    <>
         <SeasonCard placement="home" />
         <TourUpgradeOfferCard />
         <TourContinueCard />
@@ -404,7 +362,9 @@ export default function HomeScreen() {
             </Text>
           </GlassCard>
         ) : null}
-
+    </>
+  );
+  const homePoppins = (
         <PoppinsCard
           kind={homeGlance.kind}
           speaker={majordomoName}
@@ -418,7 +378,9 @@ export default function HomeScreen() {
               : []
           }
         />
-
+  );
+  const homeApprovals = (
+    <>
         {v2Permissions.canApproveCompletion && pendingApprovals.length > 0 ? (
           <GlassCard style={styles.approvalsCard}>
             <View style={styles.approvalsHead}>
@@ -490,32 +452,15 @@ export default function HomeScreen() {
             ) : null}
           </GlassCard>
         ) : null}
-
-        {/* Today — unified typography-led section (tasks + grocery/event stats together). */}
-        <View style={styles.todaySection}>
-          <Text style={[typography.title2, { color: orbitPalette.text }]}>Today</Text>
-          <TourTarget id="home.todayTasks">
-          <TodayTasksCard
-            tasks={household.tasks}
-            members={household.members}
-            currentMember={currentMember}
-            accentTheme={accentTheme}
-            timeZone={household.timezone}
-            canFocusMembers={permissions.canManageHousehold}
-            mineOnly={sharedKidMode}
-            streak={personalStreak}
-            onAwardDailyStreak={() => {
-              void awardDailyStreak();
-            }}
-            lastRefreshedAt={lastRefreshedAt}
-            onRefresh={refreshNow}
-          />
-          </TourTarget>
+    </>
+  );
+  const homeDestinations = (
           <View style={styles.destRow}>
             <TourTarget id="home.groceryCard" style={styles.destSlot}>
               <Pressable
                 style={[
                   styles.destCard,
+                  xwide ? styles.destCardWide : null,
                   {
                     borderColor: glass(0.1),
                     backgroundColor: glass(0.05),
@@ -545,6 +490,7 @@ export default function HomeScreen() {
               <Pressable
                 style={[
                   styles.destCard,
+                  xwide ? styles.destCardWide : null,
                   {
                     borderColor: glass(0.1),
                     backgroundColor: glass(0.05),
@@ -568,9 +514,33 @@ export default function HomeScreen() {
               </Pressable>
             </View>
           </View>
+  );
+  // Today — unified typography-led section (tasks + grocery/event stats together).
+  const homeToday = (withDestinations: boolean) => (
+        <View style={styles.todaySection}>
+          <Text style={[typography.title2, { color: orbitPalette.text }]}>Today</Text>
+          <TourTarget id="home.todayTasks">
+          <TodayTasksCard
+            tasks={household.tasks}
+            members={household.members}
+            currentMember={currentMember}
+            accentTheme={accentTheme}
+            timeZone={household.timezone}
+            canFocusMembers={permissions.canManageHousehold}
+            mineOnly={sharedKidMode}
+            streak={personalStreak}
+            onAwardDailyStreak={() => {
+              void awardDailyStreak();
+            }}
+            lastRefreshedAt={lastRefreshedAt}
+            onRefresh={refreshNow}
+          />
+          </TourTarget>
+          {withDestinations ? homeDestinations : null}
         </View>
-
-        {/* This week — demoted preview, not competing with Today. */}
+  );
+  // This week — demoted preview, not competing with Today.
+  const homeWeek = (
         <View style={styles.weekSection}>
           <View style={styles.sectionHead}>
             <Text style={[typography.title3, { color: orbitPalette.text }]}>This week</Text>
@@ -627,7 +597,9 @@ export default function HomeScreen() {
             </Text>
           )}
         </View>
-
+  );
+  const homeKidReward = (
+    <>
         {sharedKidMode && rewardCapabilities.rewardsEnabled ? (
           <Pressable
             onPress={() =>
@@ -652,7 +624,9 @@ export default function HomeScreen() {
             <MaterialIcons name="chevron-right" size={20} color={accentTheme.primary} />
           </Pressable>
         ) : null}
-
+    </>
+  );
+  const homeHealth = (
         <Pressable onPress={() => router.push('/household-balance' as never)} style={styles.fullBleed}>
           <GlassCard>
             <View style={styles.sectionHead}>
@@ -686,6 +660,95 @@ export default function HomeScreen() {
             </View>
           </GlassCard>
         </Pressable>
+  );
+
+  return (
+    <>
+      <Animated.ScrollView
+        ref={scrollRef}
+        style={[orbitScreen.container, { backgroundColor: orbitPalette.background }]}
+        contentContainerStyle={[
+          orbitScreen.content,
+          styles.pageContent,
+          screenPad,
+          { paddingTop: chromePad },
+        ]}
+        contentInsetAdjustmentBehavior="never"
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator
+        persistentScrollbar
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={accentTheme.primary} />
+        }>
+        {/* Header — greeting + avatar (persona switch), date eyebrow. Kept per design-system/06. */}
+        <View style={styles.headerRow}>
+          <View style={styles.headerCopy}>
+            <PageEyebrow>
+              {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+            </PageEyebrow>
+            <LargeTitleHeader
+              title={`${greetingWord()}, ${firstName}`}
+              scrollY={scrollY}
+              size="compact"
+            />
+            <SharedDeviceSwitchMenu
+              members={household.members}
+              currentMember={currentMember}
+              accentColor={accentTheme.primary}
+              onSwitchPersona={switchPersona}
+            />
+          </View>
+          <Pressable
+            onPress={() => router.push('/settings' as never)}
+            accessibilityRole="button"
+            accessibilityLabel="Open settings">
+            <Avatar
+              name={displayName}
+              emoji={currentMember ? memberDisplayEmoji(currentMember) : undefined}
+              imageUri={
+                currentMember?.avatar && isAvatarImageUri(currentMember.avatar)
+                  ? currentMember.avatar
+                  : undefined
+              }
+              size="l"
+            />
+          </Pressable>
+        </View>
+
+        <Split
+          mainFlex={3}
+          sideFlex={2}
+          phoneOrder={
+            <>
+              {homeHouseRules}
+              {homeNotices}
+              {homePoppins}
+              {homeApprovals}
+              {homeToday(true)}
+              {homeWeek}
+              {homeKidReward}
+              {homeHealth}
+            </>
+          }
+          main={
+            <>
+              {homeHouseRules}
+              {homeToday(false)}
+              {homeNotices}
+              {homeHealth}
+            </>
+          }
+          side={
+            <>
+              {homePoppins}
+              {homeApprovals}
+              {homeDestinations}
+              {homeWeek}
+              {homeKidReward}
+            </>
+          }
+        />
       </Animated.ScrollView>
       <StreakRescueSheet
         visible={rescueVisible}
@@ -837,6 +900,10 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
     position: 'relative',
     width: '100%',
+  },
+  /** iPad landscape: the side column is wide enough that squares are taller than needed. */
+  destCardWide: {
+    aspectRatio: 1.35,
   },
   destBadge: {
     borderRadius: 5,

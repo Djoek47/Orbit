@@ -17,12 +17,13 @@ import { LiveDraftCard } from '@/components/orbit/poppins-stage/live-draft-card'
 import { aiConsentLoaded, aiConsentState, loadAiConsent, requestAiConsent } from '@/lib/ai/ai-consent';
 import { Redirect, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInUp, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText as Text } from '@/components/orbit/app-text';
 import { useTabChromePaddingTop } from '@/components/orbit/global-header-chips';
+import { useAdaptive } from '@/components/orbit/layout/adaptive';
 import { PoppinsDock } from '@/components/orbit/poppins/poppins-dock';
 import { PoppinsThreadPanel } from '@/components/orbit/poppins/poppins-thread-panel';
 import { PoppinsHourglass } from '@/components/orbit/poppins-hourglass';
@@ -152,6 +153,13 @@ function PoppinsScreenInner() {
       return () => setPoppinsTypingMode(false);
     }, [typing])
   );
+
+  // iPad: the orb grows with the screen (a 196pt orb is lost on a 13-inch display). Capped by
+  // height too, so landscape still leaves room for the mic and the mode switch.
+  const { wide } = useAdaptive();
+  const { width: winW, height: winH } = useWindowDimensions();
+  const orbScale = wide ? Math.max(1, Math.min(1.7, (winH * 0.36) / 196, (winW * 0.42) / 196)) : 1;
+  const orbSize = Math.round(p.orb.size * orbScale);
 
   if (!p.poppinsAllowed) {
     return <Redirect href={'/(tabs)' as never} />;
@@ -290,7 +298,7 @@ function PoppinsScreenInner() {
             key="orb"
             style={[
               styles.orbSlot,
-              live || p.threadOpen ? styles.orbSlotLive : styles.orbSlotIdle,
+              live || p.threadOpen ? styles.orbSlotLive : [styles.orbSlotIdle, { minHeight: orbSize }],
               typing && styles.orbSlotTyping,
             ]}
             accessible={!typing}
@@ -298,7 +306,7 @@ function PoppinsScreenInner() {
             accessibilityRole="image"
             accessibilityLabel={p.orb.label}>
             <PoppinsOrb
-              size={p.orb.size}
+              size={orbSize}
               speaking={p.orb.speaking}
               dailyFill={refill?.draining ? 0 : p.orb.dailyFill}
               monthGlow={refill?.draining ? 0 : p.orb.monthGlow}

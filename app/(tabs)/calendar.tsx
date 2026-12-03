@@ -6,6 +6,7 @@ import { GlassCard } from '@/components/orbit/glass-card';
 import { useTabChromePaddingTop } from '@/components/orbit/global-header-chips';
 import { OrbitButton } from '@/components/orbit/orbit-button';
 import { OrbitListItem } from '@/components/orbit/orbit-list-item';
+import { useScreenPad } from '@/components/orbit/layout/adaptive';
 import { PageEyebrow } from '@/components/orbit/page-eyebrow';
 import { StatusPill } from '@/components/orbit/status-pill';
 import { orbitColors, orbitScreen, radius, space, typography } from '@/constants/orbit-theme';
@@ -48,10 +49,12 @@ export default function PlanScreen() {
       ? groups.find((group) => group.key === focusLabel)?.events ?? []
       : household.events;
 
+  const screenPad = useScreenPad();
+
   return (
     <ScrollView
       style={orbitScreen.container}
-      contentContainerStyle={[orbitScreen.content, { paddingTop: chromePad }]}
+      contentContainerStyle={[orbitScreen.content, screenPad, { paddingTop: chromePad }]}
       contentInsetAdjustmentBehavior="never"
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={accentTheme.primary} />

@@ -127,7 +127,7 @@ export function composeHomeGlance(input: ComposeHomeGlanceInput): HomeGlance {
     bits.push(
       missing.length === 1 && first
         ? `${first} is on the grocery list.`
-        : `${plural(missing.length, 'grocery')} still on the list.`
+        : `${missing.length} items still on the grocery list.`
     );
   } else if (input.nextEvent?.title && bits.length < 2) {
     const when = input.nextEvent.time?.trim();

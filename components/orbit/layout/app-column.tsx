@@ -18,6 +18,7 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { sheetWidth } from '@/lib/ui/adaptive-metrics';
 import { columnWidth, layoutClass, type LayoutClass } from '@/lib/ui/layout-metrics';
 
 type ContentWidth = {
@@ -84,8 +85,12 @@ export function useContentWidth(): ContentWidth {
 export function useModalColumnStyle(
   mode: 'flow' | 'absolute' = 'flow'
 ): { width: number; alignSelf: 'center' } | { left: number; right: number; width: number } | null {
-  const { width, windowWidth, left } = useContentWidth();
-  const leftEdge = left ?? Math.max(0, (windowWidth - width) / 2);
+  const content = useContentWidth();
+  const { windowWidth, left } = content;
+  // iPad: sheets float as a centred panel rather than spanning the whole screen.
+  const width = sheetWidth(content.width) ?? content.width;
+  const leftEdge =
+    width < content.width ? Math.max(0, (windowWidth - width) / 2) : left ?? Math.max(0, (windowWidth - width) / 2);
   const rightEdge = Math.max(0, windowWidth - width - leftEdge);
   if (leftEdge <= 0 && rightEdge <= 0) return null;
   return mode === 'absolute' ? { left: leftEdge, right: rightEdge, width } : { width, alignSelf: 'center' };

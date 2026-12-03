@@ -12,6 +12,7 @@ import { GlassCard } from '@/components/orbit/glass-card';
 import { GroceryCategoryGrid } from '@/components/orbit/grocery-category-grid';
 import { GroceryItemSheet } from '@/components/orbit/grocery/grocery-item-sheet';
 import { useTabChromePaddingTop } from '@/components/orbit/global-header-chips';
+import { Grid, useScreenPad } from '@/components/orbit/layout/adaptive';
 import { PageEyebrow } from '@/components/orbit/page-eyebrow';
 import { useTourScroll } from '@/components/orbit/tour/use-tour-scroll';
 import { PersistentScrollView } from '@/components/orbit/persistent-scroll-view';
@@ -218,6 +219,7 @@ export default function GroceriesScreen() {
     ]);
   };
 
+  const screenPad = useScreenPad();
   return (
     <PersistentScrollView
       ref={tourScrollRef}
@@ -227,7 +229,7 @@ export default function GroceriesScreen() {
       contentContainerStyle={{
         gap: 12,
         paddingBottom: insets.bottom + 40,
-        paddingHorizontal: 16,
+        paddingHorizontal: screenPad.paddingHorizontal,
         paddingTop: chromePad,
       }}
       keyboardShouldPersistTaps="handled">
@@ -389,6 +391,7 @@ export default function GroceriesScreen() {
           To get · {active.length}
         </Text>
       ) : null}
+      <Grid minItemWidth={320} maxColumns={3} gap={12}>
       {active.map((item, index) => {
         const needsCategorise = !item.category || item.category === 'Other';
         return (
@@ -440,6 +443,7 @@ export default function GroceriesScreen() {
           </Animated.View>
         );
       })}
+      </Grid>
 
       {checked.length ? (
         <Pressable
@@ -456,6 +460,7 @@ export default function GroceriesScreen() {
           ) : null}
         </Pressable>
       ) : null}
+      <Grid minItemWidth={320} maxColumns={3} gap={12}>
       {checked.map((item) => (
         <Animated.View key={item.id} entering={FadeIn.duration(180)} layout={LinearTransition.springify().damping(20)}>
           <View
@@ -482,6 +487,7 @@ export default function GroceriesScreen() {
           </View>
         </Animated.View>
       ))}
+      </Grid>
 
       <GroceryItemSheet
         item={editing}

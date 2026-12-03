@@ -10,6 +10,7 @@ import { Linking, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText as Text } from '@/components/orbit/app-text';
+import { useModalColumnStyle } from '@/components/orbit/layout/app-column';
 import { CHOREMAXX_LEGAL } from '@/constants/choremaxx-brand';
 import {
   aiConsentState,
@@ -52,6 +53,9 @@ export function AiConsentSheet() {
     }
   };
 
+  // iPad: a centred floating panel, not a full-width slab.
+  const panel = useModalColumnStyle('flow');
+
   return (
     <Modal visible={open} transparent animationType="slide" onRequestClose={() => void answer(false)}>
       <View style={styles.scrim}>
@@ -59,6 +63,7 @@ export function AiConsentSheet() {
           style={[
             styles.sheet,
             { backgroundColor: c.background, borderColor: glassBorder(0.12), paddingBottom: insets.bottom + 18 },
+            panel ? [panel, styles.sheetFloating] : null,
           ]}
           accessibilityViewIsModal>
           <ScrollView contentContainerStyle={styles.content}>
@@ -102,6 +107,7 @@ export function AiConsentSheet() {
 
 const styles = StyleSheet.create({
   scrim: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.45)' },
+  sheetFloating: { borderRadius: 28, marginBottom: 24 },
   sheet: {
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,

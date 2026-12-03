@@ -14,6 +14,7 @@ import {
 import { BlurView } from 'expo-blur';
 
 import { useContentWidth } from '@/components/orbit/layout/app-column';
+import { sheetWidth } from '@/lib/ui/adaptive-metrics';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
   useAnimatedStyle,
@@ -76,7 +77,11 @@ export function BottomSheet({
   // A Modal renders outside the app's column, so it has to put itself back in it — otherwise
   // on an iPad every sheet is a full-width slab across the glass.
   const column = useContentWidth();
-  const sideInset = Math.max(0, (column.windowWidth - column.width) / 2);
+  // iPad: a centred, floating panel (rounded on all corners, lifted off the bottom edge), the way
+  // iPadOS presents sheets — not a slab across the whole screen.
+  const panelWidth = sheetWidth(column.width) ?? column.width;
+  const floating = panelWidth < column.width;
+  const sideInset = Math.max(0, (column.windowWidth - panelWidth) / 2);
   const sheetHeight = windowHeight * heightRatio;
   // With the keyboard up the sheet rides on top of it (its bottom edge is the keyboard's top)
   // and never grows taller than the room above it, so nothing is hidden or scrolled past.
@@ -170,7 +175,8 @@ export function BottomSheet({
         <Animated.View
           style={[
             styles.sheet,
-            sideInset > 0 ? { left: sideInset, right: sideInset, width: column.width } : null,
+            sideInset > 0 ? { left: sideInset, right: sideInset, width: panelWidth } : null,
+            floating && lifted === 0 ? styles.sheetFloating : null,
             lifted > 0
               ? { bottom: lifted, height: liftedHeight, paddingBottom: 0 }
               : { height: restingHeight, paddingBottom: insets.bottom },
@@ -235,6 +241,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 0,
     width: '100%',
+  },
+  sheetFloating: {
+    borderBottomLeftRadius: radius.cardLarge,
+    borderBottomRightRadius: radius.cardLarge,
+    bottom: space.lg,
   },
   handleHit: {
     alignItems: 'center',

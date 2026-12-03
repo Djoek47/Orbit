@@ -127,6 +127,7 @@ import { SidekickPermissionsPanel } from '@/components/orbit/settings/sidekick-p
 import { useMembersLiveRefresh } from '@/lib/refresh/use-members-live-refresh';
 import { AddMemberSheet } from '@/components/orbit/members/add-member-sheet';
 import { SettingsGroup, SettingsNavRow, SettingsToggleRow } from '@/components/orbit/settings/grouped';
+import { useAdaptive } from '@/components/orbit/layout/adaptive';
 import { TourTarget } from '@/components/orbit/tour/tour-target';
 import { useTourControls } from '@/components/orbit/tour/tour-provider';
 import { isTourEnabledSync } from '@/lib/tour/tour-enabled';
@@ -239,6 +240,7 @@ function SettingsScreenInner() {
   const [section, setSection] = useState<Section>(requestedSection ?? 'main');
   /** Voice-wheel drag — lock the sheet scroll so the dial owns the gesture. */
   const [wheelDragging, setWheelDragging] = useState(false);
+  const { wide: wideSettings } = useAdaptive();
   const lastRequested = useRef<string | null>(requestedSection);
   const handledIntent = useRef<string | null>(null);
 
@@ -606,7 +608,7 @@ function SettingsScreenInner() {
         <View style={[styles.handle, { backgroundColor: glassBorder(0.2) }]} />
       </View>
 
-      <View style={styles.header}>
+      <View style={[styles.header, wideSettings ? styles.contentWide : null]}>
         {section !== 'main' ? (
           <Pressable
             style={styles.backRow}
@@ -646,21 +648,21 @@ function SettingsScreenInner() {
       </View>
 
       {section === 'rewards' ? (
-        <Text style={[styles.sectionHeading, { color: c.text }]}>Rewards & XP</Text>
+        <Text style={[styles.sectionHeading, { color: c.text }, wideSettings ? styles.contentWide : null]}>Rewards & XP</Text>
       ) : null}
       {section === 'sidekick-perms' ? (
-        <Text style={[styles.sectionHeading, { color: c.text }]}>Sidekick permissions</Text>
+        <Text style={[styles.sectionHeading, { color: c.text }, wideSettings ? styles.contentWide : null]}>Sidekick permissions</Text>
       ) : null}
       {section === 'members' ? (
-        <Text style={[styles.sectionHeading, { color: c.text }]}>People</Text>
+        <Text style={[styles.sectionHeading, { color: c.text }, wideSettings ? styles.contentWide : null]}>People</Text>
       ) : null}
       {section === 'you' ? (
-        <Text style={[styles.sectionHeading, { color: c.text }]}>You</Text>
+        <Text style={[styles.sectionHeading, { color: c.text }, wideSettings ? styles.contentWide : null]}>You</Text>
       ) : null}
       <KeyboardScreen
         offset={12}
         style={styles.scroll}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, wideSettings ? styles.contentWide : null]}
         scrollEnabled={!wheelDragging}>
         {section === 'main' ? (
           <>
@@ -1626,6 +1628,8 @@ const styles = StyleSheet.create({
   backChevron: { fontSize: 22, lineHeight: 24 },
   backLabel: { fontSize: 14, fontWeight: '600' },
   scroll: { flex: 1 },
+  /** iPad: settings read as a centred column, like the system Settings detail pane. */
+  contentWide: { alignSelf: 'center', maxWidth: 720, width: '100%' },
   content: { gap: 12, paddingBottom: 40, paddingHorizontal: 20 },
   card: {
     borderRadius: 24,

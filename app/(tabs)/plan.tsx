@@ -18,6 +18,7 @@ import { BuildTripStars } from '@/components/orbit/plan/build-trip-stars';
 import { EmptyDaySparkle } from '@/components/orbit/plan/empty-day-sparkle';
 import { PlanTripsPanel } from '@/components/orbit/plan-trips-panel';
 import { canSuggestTripFromEvents } from '@/lib/calendar/suggest-itinerary';
+import { Split, useScreenPad } from '@/components/orbit/layout/adaptive';
 import { PageEyebrow } from '@/components/orbit/page-eyebrow';
 import { TourTarget } from '@/components/orbit/tour/tour-target';
 import { useTourScroll } from '@/components/orbit/tour/use-tour-scroll';
@@ -121,6 +122,7 @@ export default function PlanScreen() {
   const tourScrollRef = useRef<ScrollView>(null);
   const tourScroll = useTourScroll('/(tabs)/plan', tourScrollRef);
   const chromePad = useTabChromePaddingTop();
+  const screenPad = useScreenPad();
   const { household, suggestPoppinsItinerary, currentMember, permissions, accentTheme, orbitPalette } = useOrbit();
   const { refreshing, onRefresh } = useHouseholdRefresh();
   const { c, glass, glassBorder } = useOrbitColors();
@@ -283,7 +285,7 @@ export default function PlanScreen() {
       onScroll={tourScroll.onScroll}
       scrollEventThrottle={16}
       style={[styles.container, { backgroundColor: orbitPalette.background }]}
-      contentContainerStyle={[styles.content, { paddingTop: chromePad }]}
+      contentContainerStyle={[styles.content, screenPad, { paddingTop: chromePad }]}
       contentInsetAdjustmentBehavior="never"
       showsVerticalScrollIndicator={false}
       refreshControl={
@@ -449,6 +451,11 @@ export default function PlanScreen() {
             </Pressable>
           </View>
 
+          <Split
+            mainFlex={3}
+            sideFlex={2}
+            phoneOrder={
+              <>
           {view === 'month' ? (
             <View>
               <View style={styles.monthNav}>
@@ -817,6 +824,384 @@ export default function PlanScreen() {
               </Pressable>
             ) : null}
           </View>
+              </>
+            }
+            main={
+              <>
+          {view === 'month' ? (
+            <View>
+              <View style={styles.monthNav}>
+                <Pressable
+                  style={[styles.navBtn, { backgroundColor: glass(0.06) }]}
+                  onPress={() => setCurrentMonth(subMonths(currentMonth, 1))}>
+                  <MaterialIcons name="chevron-left" size={16} color={c.textMuted} />
+                </Pressable>
+                <Text style={[styles.monthTitle, { color: c.text }]}>
+                  {format(currentMonth, 'MMMM yyyy')}
+                </Text>
+                <Pressable
+                  style={[styles.navBtn, { backgroundColor: glass(0.06) }]}
+                  onPress={() => setCurrentMonth(addMonths(currentMonth, 1))}>
+                  <MaterialIcons name="chevron-right" size={16} color={c.textMuted} />
+                </Pressable>
+              </View>
+              <View style={styles.weekHead}>
+                {WEEKDAYS.map((d) => (
+                  <Text key={d} style={[styles.weekHeadCell, { color: c.textSubtle }]}>
+                    {d}
+                  </Text>
+                ))}
+              </View>
+              <View style={styles.monthGrid}>
+                {calendarDays.map((day) => {
+                  const ds = format(day, 'yyyy-MM-dd');
+                  const items = itemsByDate[ds] ?? [];
+                  const selected = isSameDay(day, selectedDate);
+                  const inMonth = isSameMonth(day, currentMonth);
+                  const today = isToday(day);
+                  const dots = [...new Set(items.slice(0, 4).map((item) => planItemColor(item)))].slice(0, 3);
+                  const holiday = (holidaysByDate[ds] ?? [])[0];
+                  return (
+                    <Pressable key={ds} onPress={() => setSelectedDate(day)} style={styles.dayCell}>
+                      <View
+                        style={[
+                          styles.dayCircle,
+                          selected && { backgroundColor: accentTheme.primary },
+                          !selected && today && { borderWidth: 1.5, borderColor: accentTheme.primary },
+                        ]}>
+                        <Text
+                          style={[
+                            styles.dayNum,
+                            { color: c.textSoft },
+                            !inMonth && { color: c.textFaint },
+                            selected && { color: c.ink, fontWeight: '700' },
+                            !selected && today && { color: accentTheme.primary, fontWeight: '700' },
+                          ]}>
+                          {format(day, 'd')}
+                        </Text>
+                      </View>
+                      {inMonth && holiday ? (
+                        <View style={styles.dayHoliday} accessibilityLabel={holiday.name}>
+                          <Moji name={holiday.moji} size={13} />
+                        </View>
+                      ) : null}
+                      {inMonth && dots.length > 0 ? (
+                        <View style={styles.dots}>
+                          {dots.map((c, i) => (
+                            <View key={i} style={[styles.dot, { backgroundColor: c }]} />
+                          ))}
+                        </View>
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ) : (
+            <View style={styles.weekRow}>
+              {weekDays.map((day) => {
+                const ds = format(day, 'yyyy-MM-dd');
+                const items = itemsByDate[ds] ?? [];
+                const selected = isSameDay(day, selectedDate);
+                const today = isToday(day);
+                return (
+                  <Pressable
+                    key={ds}
+                    onPress={() => setSelectedDate(day)}
+                    style={[
+                      styles.weekCell,
+                      { backgroundColor: glass(0.04), borderColor: glassBorder(0.06) },
+                    ]}>
+                    <Text style={[styles.eyebrow, { color: c.textSubtle }]}>{format(day, 'EEE')}</Text>
+                    <View
+                      style={[
+                        styles.weekDayCircle,
+                        selected && { backgroundColor: accentTheme.primary },
+                        !selected && today && { borderWidth: 1.5, borderColor: accentTheme.primary },
+                      ]}>
+                      <Text
+                        style={[
+                          styles.weekNum,
+                          { color: c.text },
+                          selected && { color: c.ink, fontWeight: '700' },
+                          !selected && today && { color: accentTheme.primary },
+                        ]}>
+                        {format(day, 'd')}
+                      </Text>
+                    </View>
+                    {(holidaysByDate[ds] ?? [])[0] ? (
+                      <Moji name={holidaysByDate[ds]![0]!.moji} size={16} />
+                    ) : null}
+                    {items.length > 0 ? (
+                      <View style={styles.dots}>
+                        {[...new Set(items.slice(0, 3).map((item) => planItemColor(item)))].map((color, i) => (
+                          <View key={i} style={[styles.dotLg, { backgroundColor: color }]} />
+                        ))}
+                      </View>
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+
+          <View style={[styles.layerFilterRow, { backgroundColor: glass(0.06), borderColor: glassBorder(0.08) }]}>
+            {(
+              isAdmin && !adminShowHomework
+                ? ([{ id: 'events' as const, label: 'Events' }] as const)
+                : ([
+                    { id: 'all' as const, label: 'All' },
+                    { id: 'homework' as const, label: 'Homework' },
+                    { id: 'events' as const, label: 'Events' },
+                  ] as const)
+            ).map((chip) => {
+              const active = layerFilter === chip.id;
+              return (
+                <Pressable
+                  key={chip.id}
+                  onPress={() => {
+                    if (chip.id === 'homework' && isAdmin && !adminShowHomework) {
+                      setAdminHomeworkVisible(true);
+                      return;
+                    }
+                    setLayerFilter(chip.id);
+                  }}
+                  style={[styles.layerChip, active && styles.layerChipActive]}>
+                  <Text style={[styles.layerChipText, { color: active ? '#A78BFA' : c.textMuted }]}>
+                    {chip.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+            {isAdmin && !adminShowHomework ? (
+              <Pressable
+                onPress={() => setAdminHomeworkVisible(true)}
+                style={[styles.layerChip, styles.layerChipGhost]}
+                accessibilityRole="button"
+                accessibilityLabel="Show homework on this calendar">
+                <Text style={[styles.layerChipText, { color: TYPE_CONFIG.homework.color }]}>
+                  Show homework
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+              </>
+            }
+            side={
+              <>
+          <View style={styles.selectedHead}>
+            <Text style={[styles.sectionTitle, { color: c.text }]}>
+              {isToday(selectedDate) ? 'Today' : format(selectedDate, 'EEE, MMMM d')}
+            </Text>
+            <Text style={[styles.eyebrow, { color: c.textSubtle }]}>
+              {selectedItems.length} {selectedItems.length === 1 ? 'item' : 'items'}
+            </Text>
+          </View>
+
+          {canBuildTrip ? (
+            <View style={styles.buildTripWrap}>
+              <BuildTripStars color={c.poppinsCyan ?? accentTheme.primary} active={!buildingTrip} />
+              <PoppinsCard
+                kind="recommendation"
+                message={
+                  missingGroceries > 0 && locationEvents.length >= 1
+                    ? `Your calendar stops + a shop from Places — pick up ${missingGroceries} missing item${missingGroceries === 1 ? '' : 's'} on the way.`
+                    : locationEvents.length >= 2
+                      ? 'These calendar stops line up for one efficient trip from your Places.'
+                      : 'Build a trip from today’s calendar using your saved Places.'
+                }
+                actions={[
+                  {
+                    label: buildingTrip ? 'Building…' : 'Build trip',
+                    onPress: () => void handleBuildTrip(),
+                  },
+                ]}
+              />
+            </View>
+          ) : null}
+
+          {pendingEvents.length > 0 ? (
+            <Pressable
+              onPress={() => router.push(`/event/${pendingEvents[0]!.id}` as never)}
+              style={[styles.pendingBanner, { backgroundColor: `${accentTheme.primary}14`, borderColor: `${accentTheme.primary}33` }]}>
+              <MaterialIcons name="hourglass-top" size={16} color={accentTheme.primary} />
+              <Text style={[styles.pendingBannerText, { color: c.text }]}>
+                {pendingEvents.length === 1
+                  ? '1 event waiting for your approval'
+                  : `${pendingEvents.length} events waiting for approval`}
+              </Text>
+            </Pressable>
+          ) : null}
+
+          {selectedHolidays.map((h, i) => (
+            <Animated.View key={h.id} entering={FadeInDown.delay(i * 60).springify()}>
+              <Pressable
+                onPress={() => router.push('/holiday-settings' as never)}
+                style={[styles.holidayCard, { backgroundColor: `${accentTheme.primary}12`, borderColor: `${accentTheme.primary}2E` }]}>
+                <HolidayBadge moji={h.moji} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[styles.typePillText, { color: accentTheme.primary }]}>HOLIDAY</Text>
+                  <Text style={[styles.eventTitle, { color: c.text }]}>{h.name}</Text>
+                  <Text style={[styles.meta, { color: c.textMuted }]}>{h.blurb}</Text>
+                </View>
+              </Pressable>
+            </Animated.View>
+          ))}
+
+          {selectedItems.length === 0 && selectedHolidays.length === 0 ? (
+            <View
+              style={[
+                styles.emptyDay,
+                { backgroundColor: glass(0.03), borderColor: glassBorder(0.06) },
+              ]}>
+              <EmptyDaySparkle size={34} />
+              <Text style={[styles.eyebrow, { color: c.textSubtle }]}>
+                Nothing scheduled — a free day!
+              </Text>
+            </View>
+          ) : (
+            selectedItems.map((item) => {
+              const cfg = planItemConfig(item);
+              const color = cfg.color;
+              const linkedEvent =
+                item.kind !== 'homework'
+                  ? visibleEvents.find((event) => event.id === item.id)
+                  : null;
+              const endTime = linkedEvent ? formatEndTime(linkedEvent) : null;
+              const shortLoc = linkedEvent?.location ? locationShort(linkedEvent.location) : null;
+              return (
+                <Pressable key={`${item.kind}-${item.id}`} onPress={() => router.push(item.href as never)}>
+                  <View style={[styles.eventCard, { backgroundColor: cfg.bg, borderColor: `${color}33` }]}>
+                    <View style={[styles.eventBar, { backgroundColor: color }]} />
+                    <View style={{ flex: 1 }}>
+                      <View style={styles.eventBadgeRow}>
+                        <View style={[styles.typePill, styles.typePillRow, { backgroundColor: `${color}22` }]}>
+                          <Moji emoji={cfg.emoji} size={13} />
+                          <Text style={[styles.typePillText, { color }]}>
+                            {planItemTypeLabel(item)}
+                          </Text>
+                        </View>
+                        {item.homeworkSubject ? (
+                          <View style={[styles.typePill, styles.typePillRow, { backgroundColor: `${homeworkSubjectMeta(item.homeworkSubject).color}22` }]}>
+                            <Moji emoji={homeworkSubjectMeta(item.homeworkSubject).emoji} size={13} />
+                            <Text style={[styles.typePillText, { color: homeworkSubjectMeta(item.homeworkSubject).color }]}>
+                              {item.homeworkSubject}
+                            </Text>
+                          </View>
+                        ) : null}
+                        {item.approvalStatus === 'pending' ? (
+                          <View style={[styles.typePill, { backgroundColor: 'rgba(251,191,36,0.18)' }]}>
+                            <Text style={[styles.typePillText, { color: '#FBBF24' }]}>Pending</Text>
+                          </View>
+                        ) : null}
+                      </View>
+                      <Text style={[styles.eventTitle, { color: c.text }]}>{item.title}</Text>
+                      <View style={styles.eventMetaRow}>
+                        {item.time ? (
+                          <View style={styles.eventMetaItem}>
+                            <MaterialIcons name="schedule" size={11} color={c.textSubtle} />
+                            <Text style={[styles.meta, { color: c.textMuted }]}>
+                              {item.time}
+                              {endTime ? ` – ${endTime}` : ''}
+                            </Text>
+                          </View>
+                        ) : null}
+                        {shortLoc ? (
+                          <View style={styles.eventMetaItem}>
+                            <MaterialIcons name="place" size={11} color={color} />
+                            <Text style={[styles.meta, { color, fontWeight: '500' }]}>{shortLoc}</Text>
+                          </View>
+                        ) : null}
+                        {item.responsible ? (
+                          <View style={styles.eventMetaItem}>
+                            <MaterialIcons name="person" size={11} color={c.textSubtle} />
+                            <Text style={[styles.meta, { color: c.textMuted }]}>{item.responsible}</Text>
+                          </View>
+                        ) : null}
+                      </View>
+                      {linkedEvent?.location ? (
+                        <View style={styles.eventLocationBox}>
+                          <MaterialIcons name="place" size={11} color={c.textSubtle} />
+                          <Text style={[styles.eventLocationText, { color: c.textSubtle }]}>
+                            {linkedEvent.location}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  </View>
+                </Pressable>
+              );
+            })
+          )}
+
+          <View
+            style={[
+              styles.next7Card,
+              { backgroundColor: glass(0.05), borderColor: glassBorder(0.08) },
+            ]}>
+            <Text style={[styles.next7Title, { color: c.text }]}>Next 7 Days</Text>
+            <View style={{ gap: 8 }}>
+              {weekDays.slice(0, 5).map((day) => {
+                const ds = format(day, 'yyyy-MM-dd');
+                const items = itemsByDate[ds] ?? [];
+                const dayHolidays = holidaysByDate[ds] ?? [];
+                if (items.length === 0 && dayHolidays.length === 0) return null;
+                return (
+                  <Pressable
+                    key={ds}
+                    style={styles.next7Row}
+                    onPress={() => {
+                      setSelectedDate(day);
+                      setView('month');
+                    }}>
+                    <View style={styles.next7DayCol}>
+                      <Text
+                        style={[
+                          styles.next7DayLabel,
+                          { color: c.textMuted },
+                          isToday(day) && { color: '#38BDF8', fontWeight: '700' },
+                        ]}>
+                        {isToday(day) ? 'Today' : format(day, 'EEE')}
+                      </Text>
+                    </View>
+                    <View style={styles.next7Pills}>
+                      {dayHolidays.slice(0, 1).map((h) => (
+                        <View
+                          key={h.id}
+                          style={[styles.next7Pill, { backgroundColor: `${accentTheme.primary}15`, borderColor: `${accentTheme.primary}22` }]}>
+                          <Moji name={h.moji} size={12} />
+                          <Text style={[styles.next7PillText, { color: accentTheme.primary }]} numberOfLines={1}>
+                            {h.name.length > 18 ? `${h.name.slice(0, 17)}…` : h.name}
+                          </Text>
+                        </View>
+                      ))}
+                      {items.slice(0, 3).map((item) => {
+                        const pillColor = planItemColor(item);
+                        return (
+                          <View
+                            key={`${item.kind}-${item.id}`}
+                            style={[styles.next7Pill, { backgroundColor: `${pillColor}15`, borderColor: `${pillColor}22` }]}>
+                            <View style={[styles.next7Dot, { backgroundColor: pillColor }]} />
+                            <Text style={[styles.next7PillText, { color: pillColor }]} numberOfLines={1}>
+                              {item.title.length > 18 ? `${item.title.slice(0, 17)}…` : item.title}
+                            </Text>
+                          </View>
+                        );
+                      })}
+                      {items.length > 3 ? (
+                        <Text style={[styles.next7More, { color: c.textSubtle }]}>
+                          +{items.length - 3} more
+                        </Text>
+                      ) : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+              </>
+            }
+          />
         </>
       ) : (
         <PlanTripsPanel

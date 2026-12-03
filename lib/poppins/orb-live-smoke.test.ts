@@ -17,10 +17,13 @@ const controller = readFileSync(join(process.cwd(), 'lib/poppins/use-poppins-con
 // One orb, sized by the controller: 196 idle, 72 live or typing.
 assert.equal(src.split('<PoppinsOrb').length - 1, 1, 'exactly one PoppinsOrb in the tab');
 assert.match(controller, /const orbSize = drive\.live \|\| threadOpen \? 72 : 196/);
-assert.match(src, /size=\{p\.orb\.size\}/, 'the one PoppinsOrb uses the controller size');
+// The controller's size, grown on iPad only (orbScale is 1 below the wide breakpoint).
+assert.match(src, /const orbSize = Math\.round\(p\.orb\.size \* orbScale\)/, 'orb size comes from the controller');
+assert.match(src, /const orbScale = wide \?/, 'orb only grows on wide (iPad) windows');
+assert.match(src, /size=\{orbSize\}/, 'the one PoppinsOrb uses the controller size');
 assert.match(src, /drainPreview=\{p\.orb\.drainPreview\}/, 'live path passes drainPreview into the orb');
 assert.match(src, /key="orb"/, 'orb slot keeps a stable identity across idle ↔ live');
-assert.match(src, /live \|\| p\.threadOpen \? styles\.orbSlotLive : styles\.orbSlotIdle/);
+assert.match(src, /live \|\| p\.threadOpen \? styles\.orbSlotLive : \[styles\.orbSlotIdle/);
 
 // The orb comes before, and outside, the stage scroll view.
 const orbAt = src.indexOf('<PoppinsOrb');

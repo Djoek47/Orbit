@@ -51,8 +51,12 @@ const STATE_TINT: Record<PoppinsOrbState, string> = {
 };
 
 const AMBER_WATER = '#FB923C';
-/** Internal draw size — layout size is animated via scale so one SVG tree stays mounted. */
-const DRAW = 196;
+/**
+ * Internal draw size — layout size is animated via scale so one SVG tree stays mounted.
+ * Drawn at iPad size and scaled down on a phone: scaling a drawing up blurs it, scaling it down
+ * doesn't. Every measure below is a fraction of DRAW, so the phone orb looks exactly as before.
+ */
+const DRAW = 340;
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -362,6 +366,9 @@ export function PoppinsOrb({
               width: DRAW,
               height: DRAW,
               borderRadius: DRAW / 2,
+              // Was 1pt at the old 196pt draw size; kept in proportion now that it's drawn larger.
+              borderWidth: DRAW / 196,
+              shadowRadius: (16 * DRAW) / 196,
               borderColor: 'rgba(255,255,255,0.38)',
               shadowColor: tint,
             },

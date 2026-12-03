@@ -6,6 +6,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChoremaxxBadge } from '@/components/orbit/choremaxx-logo';
+import { useAdaptive } from '@/components/orbit/layout/adaptive';
 import { TourTarget } from '@/components/orbit/tour/tour-target';
 import { poppinsUiOrchestrator, usePoppinsUiDrive } from '@/lib/poppins/ui-orchestrator';
 import { useOrbit } from '@/store/orbit-store';
@@ -27,6 +28,7 @@ export const TAB_CHROME_CONTENT_GAP = 14;
  */
 export function GlobalHeaderChips() {
   const insets = useSafeAreaInsets();
+  const { wide, gutter } = useAdaptive();
   const {
     accentTheme,
     orbitPalette,
@@ -86,7 +88,7 @@ export function GlobalHeaderChips() {
         />
       </View>
 
-      <View style={styles.row}>
+      <View style={[styles.row, wide ? { paddingHorizontal: gutter - 2 } : null]}>
         <View style={styles.logoWrap}>
           <ChoremaxxBadge size="xl" />
         </View>

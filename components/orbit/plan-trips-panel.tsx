@@ -20,6 +20,7 @@ import { useMajordomoName } from '@/lib/ai/use-majordomo-name';
 import { useOrbitColors } from '@/lib/theme/use-orbit-colors';
 import { useOrbit } from '@/store/orbit-store';
 import type { Itinerary, ItineraryStop, ItineraryStopKind } from '@/types/orbit';
+import { Grid } from '@/components/orbit/layout/adaptive';
 import { AppText as Text } from '@/components/orbit/app-text';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -555,11 +556,12 @@ export function PlanTripsPanel({
             <Text style={[styles.emptyTripsBody, { color: c.textMuted, marginBottom: 8 }]}>{askHint}</Text>
           ) : null}
 
-          <View style={{ gap: 12 }}>
+          {/* iPad: trips two (or three) across; one column on a phone. */}
+          <Grid masonry minItemWidth={360} maxColumns={3} gap={12}>
             {activeTrips.map((trip, index) => (
               <TripCard key={trip.id} trip={trip} index={index} onStartTrip={handleStartTrip} />
             ))}
-          </View>
+          </Grid>
 
           {preferredTrips.length ? (
           <View

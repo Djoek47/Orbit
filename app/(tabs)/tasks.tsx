@@ -29,6 +29,7 @@ import {
 import { EmptyState } from '@/components/orbit/empty-state';
 import { GlassCard } from '@/components/orbit/glass-card';
 import { useTabChromePaddingTop } from '@/components/orbit/global-header-chips';
+import { Grid, useAdaptive, useScreenPad } from '@/components/orbit/layout/adaptive';
 import { PageEyebrow } from '@/components/orbit/page-eyebrow';
 import { RefreshIconButton } from '@/components/orbit/refresh-icon-button';
 import { SearchBar } from '@/components/orbit/search-bar';
@@ -893,6 +894,8 @@ export default function TasksScreen() {
   const sharedKidMode =
     isSharedDeviceAccount(currentMember, household.members) || currentMember?.role === 'child';
   const hasKids = householdHasChildren(household.members);
+  const screenPad = useScreenPad();
+  const { wide } = useAdaptive();
   const isAdmin = permissions.canManageHousehold || currentMember?.role === 'admin';
 
   useEffect(() => {
@@ -1150,7 +1153,7 @@ export default function TasksScreen() {
       onScroll={tourScroll.onScroll}
       scrollEventThrottle={16}
       style={orbitScreen.container}
-      contentContainerStyle={[orbitScreen.content, { paddingTop: chromePad }]}
+      contentContainerStyle={[orbitScreen.content, screenPad, { paddingTop: chromePad }]}
       contentInsetAdjustmentBehavior="never"
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={focusedAccent} />
@@ -1217,8 +1220,9 @@ export default function TasksScreen() {
         </View>
       </View>
 
-      <View style={{ gap: 10, marginBottom: 4 }}>
+      <View style={[{ gap: 10, marginBottom: 4 }, wide ? styles.controlsWide : null]}>
       {hasKids ? (
+      <View style={wide ? styles.controlCell : null}>
       <TourTarget id="tasks.domainSegment">
       <SegmentedControl
         accentColor={focusedAccent}
@@ -1233,8 +1237,9 @@ export default function TasksScreen() {
         }}
       />
       </TourTarget>
+      </View>
       ) : isAdmin && homeworkReview.length > 0 ? (
-        <View style={{ paddingVertical: 8, gap: 6 }}>
+        <View style={[{ paddingVertical: 8, gap: 6 }, wide ? styles.controlCell : null]}>
           <Text style={[typography.footnote, { color: c.textMuted }]}>
             Review homework · {homeworkReview.length} open
             {(() => {
@@ -1252,6 +1257,7 @@ export default function TasksScreen() {
         </View>
       ) : null}
 
+      <View style={wide ? styles.controlCell : null}>
       <SegmentedControl
         accentColor={focusedAccent}
         options={[
@@ -1272,6 +1278,7 @@ export default function TasksScreen() {
           setStatusTab(next);
         }}
       />
+      </View>
       </View>
 
       {statusTab === 'completed' ? (
@@ -1300,16 +1307,22 @@ export default function TasksScreen() {
 
       {!sharedKidMode ? (
         <>
-          <SearchBar value={search} onChangeText={setSearch} placeholder="Search assigned tasks" />
-          <SegmentedControl
-            accentColor={focusedAccent}
-            options={FILTER_TABS.map((tab) => ({ value: tab.id, label: tab.label }))}
-            value={filter}
-            onChange={(next) => {
-              clearFocusMember();
-              setFilter(next);
-            }}
-          />
+          <View style={wide ? styles.controlsWide : styles.controlsStack}>
+            <View style={wide ? styles.searchCell : null}>
+              <SearchBar value={search} onChangeText={setSearch} placeholder="Search assigned tasks" />
+            </View>
+            <View style={wide ? styles.controlCell : null}>
+              <SegmentedControl
+                accentColor={focusedAccent}
+                options={FILTER_TABS.map((tab) => ({ value: tab.id, label: tab.label }))}
+                value={filter}
+                onChange={(next) => {
+                  clearFocusMember();
+                  setFilter(next);
+                }}
+              />
+            </View>
+          </View>
         </>
       ) : null}
 
@@ -1427,7 +1440,8 @@ export default function TasksScreen() {
 
       {statusTab === 'expired' ? (
         expiredGroups.length === 0 ? null : (
-          expiredGroups.map((group) => (
+          <Grid masonry minItemWidth={360} maxColumns={3}>
+          {expiredGroups.map((group) => (
             <TaskSection
               key={group.dayKey}
               title={group.label}
@@ -1448,10 +1462,12 @@ export default function TasksScreen() {
             viewerName={currentMember?.name}
             onAddPhoto={(taskId) => setProofReplyId(taskId)}
             />
-          ))
+          ))}
+          </Grid>
         )
       ) : memberSections && statusTab === 'active' ? (
-        memberSections.map((section) => (
+        <Grid masonry minItemWidth={360} maxColumns={3}>
+        {memberSections.map((section) => (
           <TaskSection
             key={section.member.id}
             title={section.title}
@@ -1477,7 +1493,8 @@ export default function TasksScreen() {
             viewerName={currentMember?.name}
             onAddPhoto={(taskId) => setProofReplyId(taskId)}
           />
-        ))
+        ))}
+        </Grid>
       ) : statusTab === 'completed' ? (
         <TaskSection
           title="Completed"
@@ -1505,7 +1522,7 @@ export default function TasksScreen() {
           onRequestProof={(taskId) => setProofRequestId(taskId)}
         />
       ) : (
-        <>
+        <Grid masonry minItemWidth={360} maxColumns={2}>
           <TaskSection
             title="Due Today"
             dotColor={orbitColors.warning}
@@ -1544,7 +1561,7 @@ export default function TasksScreen() {
             viewerName={currentMember?.name}
             onAddPhoto={(taskId) => setProofReplyId(taskId)}
           />
-        </>
+        </Grid>
       )}
     </PersistentScrollView>
 
@@ -1603,6 +1620,11 @@ export default function TasksScreen() {
 }
 
 const styles = StyleSheet.create({
+  /** iPad: filter controls share one row instead of stacking full width. */
+  controlsWide: { alignItems: 'center', flexDirection: 'row', gap: 12 },
+  controlsStack: { gap: 16 },
+  controlCell: { flex: 1, minWidth: 0 },
+  searchCell: { flex: 1.4, minWidth: 0 },
   addButton: {
     alignItems: 'center',
     borderRadius: radius.control,

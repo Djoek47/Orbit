@@ -127,6 +127,8 @@ export function NotificationTapBridge() {
   };
 
   useEffect(() => {
+    // Push notifications are a phone thing; on web these APIs throw.
+    if (Platform.OS === 'web') return;
     const receiptContext = () => ({
       householdId: writesRef.current.household?.id,
       memberId: writesRef.current.currentMember?.id,

@@ -22,6 +22,7 @@ import { tierTone } from '@/components/orbit/design/tierTone';
 import { EmptyState } from '@/components/orbit/empty-state';
 import { GlassCard } from '@/components/orbit/glass-card';
 import { useTabChromePaddingTop } from '@/components/orbit/global-header-chips';
+import { Grid, Split, useAdaptive, useScreenPad } from '@/components/orbit/layout/adaptive';
 import { PageEyebrow } from '@/components/orbit/page-eyebrow';
 import { RewardVaultCard } from '@/components/orbit/reward-vault-card';
 import type { IconName } from '@/components/orbit/design/icons';
@@ -166,6 +167,12 @@ export default function RewardsScreen() {
   const { c, isDark, glass, glassBorder } = useOrbitColors();
   const caps = resolveMemberCapabilities(household);
   const isAdmin = permissions.canManageHousehold;
+  const screenPad = useScreenPad();
+  const { wide, xwide } = useAdaptive();
+  // iPad: three reward cards across in portrait, four in landscape.
+  const vaultCellStyle = wide
+    ? { width: xwide ? '23.8%' : '31.9%', maxWidth: xwide ? '23.8%' : '31.9%', flexGrow: 0 } as const
+    : styles.vaultCell;
   const canRedeem =
     rewardCapabilities.rewardsEnabled && (isAdmin || caps.allowRewardRedeem);
   const canRequestSpecial =
@@ -642,7 +649,7 @@ export default function RewardsScreen() {
       onScroll={tourScroll.onScroll}
       scrollEventThrottle={16}
       style={[orbitScreen.container, { backgroundColor: orbitPalette.background }]}
-      contentContainerStyle={[orbitScreen.content, { paddingTop: chromePad }]}
+      contentContainerStyle={[orbitScreen.content, screenPad, { paddingTop: chromePad }]}
       contentInsetAdjustmentBehavior="never"
       showsVerticalScrollIndicator
       persistentScrollbar>
@@ -804,7 +811,7 @@ export default function RewardsScreen() {
                 <Animated.View
                   key={reward.id}
                   entering={FadeInUp.delay(index * 40).springify()}
-                  style={styles.vaultCell}>
+                  style={vaultCellStyle}>
                   <RewardVaultCard
                     reward={reward}
                     accent={accentTheme.primary}
@@ -883,7 +890,8 @@ export default function RewardsScreen() {
       {surface === 'allowance' && showAllowance ? (
         <Animated.View entering={FadeInDown.duration(220)} style={styles.stack}>
           {allowanceRules.length > 0 ? (
-            allowanceRules.map((rule) => {
+            <Grid minItemWidth={340} maxColumns={3}>
+            {allowanceRules.map((rule) => {
               const progress = allowanceProgressForMember({
                 memberName: rule.memberName,
                 frequency: rule.frequency,
@@ -935,7 +943,8 @@ export default function RewardsScreen() {
                   </Text>
                 </View>
               );
-            })
+            })}
+            </Grid>
           ) : null}
           {isAdmin ? (
             <>
@@ -1239,6 +1248,11 @@ export default function RewardsScreen() {
             </View>
           ) : null}
 
+          <Split
+            mainFlex={3}
+            sideFlex={2}
+            main={
+              <>
           {weekCrown ? (
             <GlassCard style={{ paddingVertical: 8 }}>
               <Text style={[typography.caption1, { color: c.textMuted, marginBottom: 8 }]}>
@@ -1403,6 +1417,9 @@ export default function RewardsScreen() {
           </GlassCard>
           ) : null}
 
+              </>
+            }
+            side={
           <Pressable onPress={() => router.push('/badge-gallery' as never)}>
             <GlassCard>
               <View style={styles.achievementsHead}>
@@ -1451,6 +1468,8 @@ export default function RewardsScreen() {
               </View>
             </GlassCard>
           </Pressable>
+            }
+          />
         </Animated.View>
       ) : null}
     </ScrollView>
