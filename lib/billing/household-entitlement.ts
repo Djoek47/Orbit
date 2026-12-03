@@ -141,8 +141,28 @@ export function syncPayloadFromPurchase(
   willRenew: boolean | null;
   /** Apple's signed transaction (StoreKit 2 JWS); the server reads the purchase from it. */
   signedTransaction?: string;
+  /** Google Play: the server reads dates, trial and renewal from Google with this token. */
+  platform?: 'android';
+  purchaseToken?: string;
 } | null {
   const productId = String(purchase.productId ?? purchase.currentPlanId ?? '');
+  // Google Play purchases carry no dates on the phone. Send the purchase token; the server
+  // asks Google for the subscription and records what Google says.
+  if (purchase.platform === 'android' || typeof purchase.purchaseTokenAndroid === 'string' || purchase.dataAndroid) {
+    const token = String(purchase.purchaseToken ?? purchase.purchaseTokenAndroid ?? '').trim();
+    if (!productId || !token) return null;
+    return {
+      householdId,
+      productId,
+      originalTransactionId: '',
+      expiresAtMs: 0,
+      inTrial: false,
+      environment: null,
+      willRenew: null,
+      platform: 'android',
+      purchaseToken: token,
+    };
+  }
   const original = String(
     purchase.originalTransactionIdentifierIOS ?? purchase.originalTransactionId ?? purchase.id ?? ''
   ).trim();

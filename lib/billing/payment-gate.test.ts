@@ -56,7 +56,9 @@ assert.match(paywall, /dismissible \? \(/, 'the dismiss link is conditional');
 assert.match(paywall, /Account/, 'and the gate offers Account instead');
 // Trial wording only where StoreKit says the trial applies.
 assert.match(paywall, /trialEligible \? 'Start Free Trial' : 'Subscribe'/);
-assert.match(paywall, /Charged to your Apple ID[\s\S]{0,80}renews automatically\. Cancel anytime in Settings/, "the one-line 3.1.2 disclosure: price, period, auto-renew, how to cancel");
+assert.match(paywall, /Charged to your \$\{storeWords\(\)\.account\}[\s\S]{0,80}renews automatically\. Cancel anytime in \$\{storeWords\(\)\.manageWhere\}/, "the one-line 3.1.2 disclosure: price, period, auto-renew, how to cancel");
+// …and on iPhone it still reads "Apple ID" and "Settings › Apple ID › Subscriptions".
+assert.match(read('lib/billing/store-words.ts'), /account: 'Apple ID'[\s\S]*manageWhere: 'Settings › Apple ID › Subscriptions'/);
 // Still carries what 3.1.2 needs, in both states.
 assert.match(paywall, /CHOREMAXX_LEGAL\.termsUrl/);
 assert.match(paywall, /CHOREMAXX_LEGAL\.privacyUrl/);

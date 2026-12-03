@@ -14,9 +14,10 @@
  * there is, and Apple expects the terms to be in plain sight. "Manage" opens Apple's own
  * subscription screen, the only place a subscription can be cancelled.
  */
+import { openManageSubscriptions } from '@/lib/billing/manage-subscriptions';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -28,7 +29,6 @@ import { formatPrice } from '@/lib/billing/topup-receipt';
 import { useOrbitColors } from '@/lib/theme/use-orbit-colors';
 
 /** Apple's own subscription management page. */
-const MANAGE_SUBSCRIPTIONS_URL = 'https://apps.apple.com/account/subscriptions';
 
 const DAY_MS = 86_400_000;
 
@@ -125,14 +125,14 @@ export function TrialCountdownCard() {
           {price ? `Then ${price} if you keep it. ` : 'Then it continues automatically. '}
           <Text
             style={[styles.manage, { color: c.textMuted }]}
-            onPress={() => void Linking.openURL(MANAGE_SUBSCRIPTIONS_URL)}
+            onPress={() => void openManageSubscriptions()}
             accessibilityRole="link">
             Manage
           </Text>
         </Text>
       </View>
       <Pressable
-        onPress={() => void Linking.openURL(MANAGE_SUBSCRIPTIONS_URL)}
+        onPress={() => void openManageSubscriptions()}
         hitSlop={10}
         accessibilityLabel="Manage subscription">
         <MaterialIcons name="chevron-right" size={20} color={c.textSubtle} />

@@ -36,7 +36,7 @@ export async function getExpoPushTokenDetailed(): Promise<PushTokenResult> {
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('orbit-default', {
-      name: 'Orbit',
+      name: 'Choremaxx',
       importance: Notifications.AndroidImportance.DEFAULT,
     }).catch(() => undefined);
   }

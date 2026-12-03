@@ -1,4 +1,5 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { storeWords } from '@/lib/billing/store-words';
 import { aiConsentState, setAiConsent, subscribeAiConsent } from '@/lib/ai/ai-consent';
 import { SeasonalThemes } from '@/components/orbit/settings/seasonal-themes';
 import { YouProfileCard } from '@/components/orbit/settings/you-profile-card';
@@ -1324,7 +1325,7 @@ function SettingsScreenInner() {
                           'Restore',
                           isPremiumActive(next)
                             ? 'Subscription restored.'
-                            : 'No subscription found on this Apple ID.'
+                            : `No subscription found on this ${storeWords().account}.`
                         );
                       })
                       .finally(() => setBillingBusy(false));

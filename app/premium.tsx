@@ -1,9 +1,10 @@
 /**
  * Premium route — post-email-confirm onboarding soft gate + Settings entry.
  */
+import { storeWords } from '@/lib/billing/store-words';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View, Alert } from 'react-native';
+import { Alert, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText as Text } from '@/components/orbit/app-text';
@@ -116,7 +117,9 @@ export default function PremiumScreen() {
   // The mode's own headline says "trial ended" or "welcome back"; the only extra line is for a
   // house that has never recorded a subscription but has a second admin who may be paying.
   // The owner asked for no extra line here; the mode's own headline carries the message.
-  const notice: string | null = appTrial
+  const notice: string | null = Platform.OS === 'android'
+    ? null
+    : appTrial
     ? 'This Apple ID already used its free trial. You get one more with this account; after that, all free trials for this Apple ID are used.'
     : sub.appleTrialsUsed
       ? 'All free trials for this Apple ID have been used.'
@@ -393,7 +396,7 @@ export default function PremiumScreen() {
         setErrorMessage(
           last
             ? `Your subscription ended${last.endsAt ? ` on ${formatRenewalDate(last.endsAt)}` : ''}. Pick a plan to renew.`
-            : 'Nothing to restore on this Apple ID.'
+            : `Nothing to restore on this ${storeWords().account}.`
         );
       }
       void access.refresh();

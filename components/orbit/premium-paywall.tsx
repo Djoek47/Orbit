@@ -3,6 +3,7 @@
  * Moves a little: drifting colour behind, bouncy cards, a burst on the button. Halloween
  * version when the seasonal theme is on. Presentation only; purchase logic lives in the screen.
  */
+import { storeWords } from '@/lib/billing/store-words';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
@@ -378,7 +379,7 @@ export function PremiumPaywall({
           <Text style={[styles.legal, { color: sx ? sx.textMuted : c.textSubtle }]}>
             {noCardTrial && trialEligible
               ? `${BILLING_TRIAL_DAYS} days free, no payment needed. Nothing is charged unless you subscribe after.`
-              : `${offerLine}. Charged to your Apple ID ${trialEligible ? 'when the trial ends' : 'when you confirm'}; renews automatically. Cancel anytime in Settings › Apple ID › Subscriptions.`}
+              : `${offerLine}. Charged to your ${storeWords().account} ${trialEligible ? 'when the trial ends' : 'when you confirm'}; renews automatically. Cancel anytime in ${storeWords().manageWhere}.`}
           </Text>
         ) : null}
 

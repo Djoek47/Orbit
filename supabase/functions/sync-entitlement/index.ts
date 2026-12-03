@@ -21,6 +21,7 @@ import {
   verifyAppleJws,
   type AppleTransaction,
 } from '../_shared/apple-jws.ts';
+import { GooglePlayError, readPlaySubscription } from '../_shared/google-play.ts';
 
 const BUNDLE_ID = 'app.choremaxx.household';
 
@@ -61,7 +62,7 @@ Deno.serve(async (req) => {
       typeof body.originalTransactionId === 'string' ? body.originalTransactionId.trim() : '';
     let expiresAtMs = typeof body.expiresAtMs === 'number' ? body.expiresAtMs : NaN;
     let inTrial = body.inTrial === true;
-    const willRenew = typeof body.willRenew === 'boolean' ? body.willRenew : null;
+    let willRenew = typeof body.willRenew === 'boolean' ? body.willRenew : null;
     let environment =
       typeof body.environment === 'string' && ENVIRONMENTS.has(body.environment)
         ? body.environment
@@ -73,9 +74,34 @@ Deno.serve(async (req) => {
     // REQUIRE_SIGNED_TRANSACTION=1 is set, once old builds are gone.
     const signed = typeof body.signedTransaction === 'string' ? body.signedTransaction : '';
     let verified = false;
+
+    // Google Play: the phone has only a token. Everything about the purchase is read from
+    // Google; without Google's answer nothing is recorded.
+    if (body.platform === 'android') {
+      const token = typeof body.purchaseToken === 'string' ? body.purchaseToken.trim() : '';
+      if (!token) return json({ error: 'invalid_body' }, 400);
+      try {
+        const play = await readPlaySubscription(token);
+        if (!play.entitled) return json({ ok: true, ignored: `play_${play.state.toLowerCase()}` });
+        productId = play.productId;
+        originalTransactionId = play.originalTransactionId;
+        expiresAtMs = play.expiresAtMs;
+        inTrial = play.inTrial;
+        willRenew = play.willRenew;
+        environment = play.environment;
+        verified = true;
+      } catch (error) {
+        const status = error instanceof GooglePlayError ? error.status : 502;
+        const reason = error instanceof Error ? error.message : 'google_failed';
+        console.warn('sync-entitlement: google play', reason);
+        return json({ error: reason }, status);
+      }
+    }
     const strict = Deno.env.get('REQUIRE_SIGNED_TRANSACTION') === '1';
     let t: AppleTransaction | null = null;
-    if (signed) {
+    if (verified) {
+      // Google Play, read above.
+    } else if (signed) {
       try {
         t = await verifyAppleJws<AppleTransaction>(signed);
       } catch (error) {

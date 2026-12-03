@@ -391,6 +391,20 @@ async function readStoreKitSubscription(
     if (typeof raw === 'string') return new Date(raw).getTime();
     return 0;
   };
+  // Google Play lists only subscriptions this account owns right now, without dates. Owned
+  // means covered today; the real dates come from the household row, which the server reads
+  // from Google (sync-entitlement).
+  if (readPlatformOs() === 'android') {
+    const owned = subs.find((row) => row.isAutoRenewing !== false) ?? subs[0]!;
+    return {
+      state: entitlementFromPurchase({
+        productId: String(owned.productId),
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        inTrial: false,
+      }),
+      purchase: owned,
+    };
+  }
   const best = subs.reduce((a, b) => (expiryOf(b) > expiryOf(a) ? b : a));
   // Apple's billing grace period: the paid period is over but the subscriber keeps access
   // until the grace date while Apple retries the card.
@@ -495,6 +509,37 @@ export async function fetchEntitlement(): Promise<EntitlementState> {
  * asked, also yes — the purchase sheet Apple shows is the final word, and a failed probe must
  * not hide the trial from someone who has it.
  */
+type PlayOffer = { token: string; trial: boolean };
+
+/**
+ * The Google Play offer to buy a subscription with. Play needs an offer token for every
+ * subscription purchase (an empty list fails), and lists only the offers this account is
+ * eligible for: the base plan, plus the free-trial offer while it's still available.
+ */
+export function androidOffer(row: Record<string, unknown> | null, preferTrial: boolean): PlayOffer | null {
+  const offers = Array.isArray(row?.subscriptionOffers) ? (row!.subscriptionOffers as Record<string, unknown>[]) : [];
+  const legacy = Array.isArray(row?.subscriptionOfferDetailsAndroid)
+    ? (row!.subscriptionOfferDetailsAndroid as Record<string, unknown>[])
+    : [];
+  const read = (o: Record<string, unknown>): PlayOffer | null => {
+    const token = String(o.offerTokenAndroid ?? o.offerToken ?? '');
+    if (!token) return null;
+    const phases = (o.pricingPhasesAndroid ?? (o.pricingPhases as Record<string, unknown> | undefined)?.pricingPhaseList ?? []) as
+      | Array<Record<string, unknown>>
+      | { pricingPhaseList?: Array<Record<string, unknown>> };
+    const list = Array.isArray(phases) ? phases : (phases.pricingPhaseList ?? []);
+    const mode = String(o.paymentMode ?? '').toLowerCase().replace(/[^a-z]/g, '');
+    const free =
+      mode === 'freetrial' ||
+      list.some((ph) => Number(ph.priceAmountMicros ?? ph.priceAmountMicrosAndroid ?? 1) === 0);
+    return { token, trial: free };
+  };
+  const all = [...offers, ...legacy].map(read).filter((o): o is PlayOffer => Boolean(o));
+  if (!all.length) return null;
+  if (preferTrial) return all.find((o) => o.trial) ?? all.find((o) => !o.trial) ?? all[0]!;
+  return all.find((o) => !o.trial) ?? all[0]!;
+}
+
 export async function isTrialEligible(productKey: IapProductKey): Promise<boolean> {
   if (!isNativeIapAvailable()) return true;
   const product = IAP_SUBSCRIPTIONS[productKey];
@@ -506,6 +551,9 @@ export async function isTrialEligible(productKey: IapProductKey): Promise<boolea
       // StoreKit didn't return the product (not live yet, offline): it can't say no, so the
       // household's own history decides the page; Apple's sheet shows the final terms.
       if (!row) return true;
+      // Google Play only lists the offers this account can still take: a free-trial offer in
+      // the list means the trial is on offer.
+      if (readPlatformOs() === 'android') return androidOffer(row, true)?.trial === true;
       const mode = String(row.introductoryPricePaymentModeIOS ?? '')
         .toLowerCase()
         .replace(/[^a-z]/g, '');
@@ -610,6 +658,13 @@ export async function purchasePremium(
     if (!hasPlan(listed)) {
       throw new Error("Couldn't reach the App Store for this plan. Check your connection and try again.");
     }
+    const playRow = (listed as Record<string, unknown>[]).find(
+      (row) => productIdFromStoreItem(row) === product.productId
+    ) ?? null;
+    const playOffer = readPlatformOs() === 'android' ? androidOffer(playRow, true) : null;
+    if (readPlatformOs() === 'android' && !playOffer) {
+      throw new Error("Couldn't reach Google Play for this plan. Check your connection and try again.");
+    }
 
     const requestedAt = Date.now();
     purchaseInFlight += 1;
@@ -638,7 +693,7 @@ export async function purchasePremium(
             apple: { sku: product.productId },
             google: {
               skus: [product.productId],
-              subscriptionOffers: [],
+              subscriptionOffers: playOffer ? [{ sku: product.productId, offerToken: playOffer.token }] : [],
             },
           },
         })

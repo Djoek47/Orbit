@@ -54,3 +54,4 @@ supabase/.temp/
 .tmp-deploy/
 .tmp-*-deploy.json
 .tmp-deploy-args.json
+google-play-service-account.json

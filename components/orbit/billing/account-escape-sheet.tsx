@@ -9,6 +9,7 @@
  * Everything here routes to screens outside the tab navigator, which is where the gate sits,
  * so none of them is itself locked.
  */
+import { storeWords } from '@/lib/billing/store-words';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
 import { useRef } from 'react';
@@ -60,7 +61,7 @@ export function AccountEscapeSheet({ visible, onClose, onRestore, onSignOut, isO
       key: 'restore',
       icon: 'restore',
       label: 'Restore purchases',
-      hint: 'Already subscribed on this Apple ID',
+      hint: `Already subscribed on this ${storeWords().account}`,
       onPress: () => {
         onClose();
         setTimeout(onRestore, 280);

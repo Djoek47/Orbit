@@ -7,7 +7,7 @@
  * while the person is mid-sentence. Nothing on it can be tapped or saved — it only shows
  * what Poppins has understood so far.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 // No entering/exiting/layout animations: anything that animates on mount in the stage
 // crashed under a live WebRTC session (see webrtc-teardown.test). Only the in-place pulse.
@@ -52,10 +52,12 @@ export function LiveDraftCard({ text, opts }: { text: string; opts: HouseholdInt
   const draft = useMemo(() => (settled ? readLiveDraft(settled, opts) : null), [settled, opts]);
   // Keep the last reading on screen through a brief gap (a dropped partial), so the card
   // doesn't blink out mid-sentence.
-  const last = useRef<LiveDraft | null>(null);
-  if (draft) last.current = draft;
-  if (!settled) last.current = null;
-  const shown = draft ?? last.current;
+  const [last, setLast] = useState<LiveDraft | null>(null);
+  useEffect(() => {
+    if (draft) setLast(draft);
+    else if (!settled) setLast(null);
+  }, [draft, settled]);
+  const shown = draft ?? (settled ? last : null);
 
   const pulse = useSharedValue(1);
   useEffect(() => {

@@ -63,6 +63,22 @@
         "EXPO_PUBLIC_POPPINS_AI": "openai",
         "EXPO_PUBLIC_POPPINS_REALTIME": "1",
         "EXPO_PUBLIC_POPPINS_VOICE_WEBRTC": "1"
+      },
+      "android": {
+        "buildType": "app-bundle"
+      }
+    },
+    "android-preview": {
+      "distribution": "internal",
+      "channel": "android-preview",
+      "env": {
+        "EXPO_PUBLIC_DATA_MODE": "supabase",
+        "EXPO_PUBLIC_POPPINS_AI": "openai",
+        "EXPO_PUBLIC_POPPINS_REALTIME": "1",
+        "EXPO_PUBLIC_POPPINS_VOICE_WEBRTC": "1"
+      },
+      "android": {
+        "buildType": "apk"
       }
     }
   },
@@ -75,6 +91,11 @@
     "production": {
       "ios": {
         "ascAppId": "6796850110"
+      },
+      "android": {
+        "serviceAccountKeyPath": "./google-play-service-account.json",
+        "track": "internal",
+        "releaseStatus": "draft"
       }
     }
   }

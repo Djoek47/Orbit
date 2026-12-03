@@ -19,6 +19,7 @@
  * the person does. So "Manage or cancel" opens that sheet, and the screen re-reads the status
  * when it closes, so "Renews" becomes "Ends" straight away.
  */
+import { storeWords } from '@/lib/billing/store-words';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -197,7 +198,7 @@ export function SubscriptionDashboard({
             icon="restore"
             iconColor="#E9B44C"
             label="Restore purchases"
-            subtitle="Bring back a subscription bought on this Apple ID"
+            subtitle={`Bring back a subscription bought on this ${storeWords().account}`}
             onPress={onRestore}
           />
           <SettingsNavRow
@@ -247,8 +248,7 @@ export function SubscriptionDashboard({
         </SettingsGroup>
 
         <Text style={[styles.footnote, { color: c.textSubtle }]}>
-          Payments go through your Apple ID. Your receipts are in the iPhone Settings app, under
-          your name, in Media & Purchases, then Purchase History.
+          Payments go through your {storeWords().account}. Your receipts are in {storeWords().receiptsWhere}.
         </Text>
         <View style={styles.links}>
           <Pressable onPress={() => void Linking.openURL(CHOREMAXX_LEGAL.termsUrl)} hitSlop={10}>
@@ -346,11 +346,11 @@ function PlanPicker({
       </Pressable>
       <Text style={[styles.note, { color: c.textMuted }]}>
         {heldPeriod
-          ? 'Plan changes are made in Apple’s subscription settings and take effect at your next renewal or straight away, as Apple decides.'
+          ? `Plan changes are made in ${storeWords().store}'s subscription settings and take effect at your next renewal or straight away, as ${storeWords().store} decides.`
           : householdEndsAt
-            ? `Your household is covered until ${longDate(householdEndsAt)}. Subscribing here starts a plan on this iPhone’s Apple ID. `
+            ? `Your household is covered until ${longDate(householdEndsAt)}. Subscribing here starts a plan on this ${storeWords().device}’s ${storeWords().account}. `
             : ''}
-        Payment is charged to your Apple ID when you confirm and renews automatically unless cancelled at least 24 hours before the end of the period.
+        Payment is charged to your {storeWords().account} when you confirm and renews automatically unless cancelled at least 24 hours before the end of the period.
       </Text>
     </Animated.View>
   );
