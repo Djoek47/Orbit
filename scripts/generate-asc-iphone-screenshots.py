@@ -1,0 +1,159 @@
+"""
+App Store iPhone 6.1"/6.3" screenshots, 1206 x 2622 portrait, from real device captures.
+
+Usage: python3 scripts/generate-asc-iphone-screenshots.py <captures-dir> <out-dir>
+Captures are 1206 x 2622 PNGs named in SHOTS below. Captions live in SHOTS too.
+"""
+import sys
+from pathlib import Path
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+W, H = 1206, 2622
+S = 1.0
+FONTS = Path(__file__).resolve().parent.parent / "assets" / "fonts"
+
+
+def fonts():
+    return (ImageFont.truetype(str(FONTS / "BricolageGrotesque-ExtraBold.ttf"), round(96 * S)),
+            ImageFont.truetype(str(FONTS / "BricolageGrotesque-Medium.ttf"), round(48 * S)))
+
+GOLD = (250, 199, 117)
+
+CREAM = (247, 232, 207)
+SUBTLE = (226, 196, 158)
+
+# (output name, capture file, headline, subline, glow colour)
+SHOTS = [
+    ("01-home", "home.png", "Everyone knows\nwhat's theirs to do", "Today's tasks for the whole house", (232, 120, 70)),
+    ("02-poppins", "poppins.png", "Poppins keeps the\nhouse in step", "Talk or type. Poppins sets it up.", (236, 110, 170)),
+    ("03-tasks", "tasks.png", "Chores and homework,\nclearly assigned", "XP for every task done on time", (232, 120, 70)),
+    ("04-switch", "activity.png", "One tap.\nSwitch between kids.", "Set the roles. Everyone gets their own view.", (110, 200, 170)),
+    ("05-ranks", "ranks.png", "Win The\nWeek's Crown", "XP, streaks and rankings for the family", (240, 190, 70)),
+    ("06-rewards", "rewards.png", "Rewards\nyour way", "Pick from the library or mint your own", (120, 200, 110)),
+    ("07-health", "health.png", "See how the house\nis really doing", "Completion, streaks and open tasks", (70, 200, 150)),
+    ("08-groceries", "groceries.png", "A shared list that\nsorts itself", "Every item lands in the right aisle", (232, 120, 70)),
+    ("09-shopping", "shopping.png", "Shop in\nwalking order", "Your list, sorted by aisle", (220, 160, 80)),
+    ("10-trips", "trips.png", "One drive,\nevery errand", "All the day's stops in one route", (70, 180, 240)),
+]
+
+
+def background(glow):
+    top = (92, 44, 32)
+    mid = (58, 40, 26)
+    bottom = (22, 13, 10)
+    bg = Image.new("RGB", (W, H))
+    px = bg.load()
+    for y in range(H):
+        t = y / (H - 1)
+        if t < 0.45:
+            k = t / 0.45
+            c = tuple(int(top[i] + (mid[i] - top[i]) * k) for i in range(3))
+        else:
+            k = (t - 0.45) / 0.55
+            c = tuple(int(mid[i] + (bottom[i] - mid[i]) * k) for i in range(3))
+        for x in range(W):
+            px[x, y] = c
+    # Soft accent glow behind the phone, one per screen.
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    d.ellipse((W * 0.05, H * 0.30, W * 0.95, H * 0.75), fill=glow + (95,))
+    layer = layer.filter(ImageFilter.GaussianBlur(round(220 * S)))
+    return Image.alpha_composite(bg.convert("RGBA"), layer)
+
+
+def phone(capture, width):
+    shot = Image.open(capture).convert("RGB")
+    h = round(shot.height * width / shot.width)
+    shot = shot.resize((width, h), Image.LANCZOS)
+    k = width / 1206  # capture-to-screen scale
+    # Dynamic Island, sized and placed like the real one (iPhone 16/17 Pro, 1206-wide capture)
+    isl = Image.new("RGBA", (width, h), (0, 0, 0, 0))
+    iw, ih, iy = 372 * k, 110 * k, 34 * k
+    ImageDraw.Draw(isl).rounded_rectangle(((width - iw) / 2, iy, (width + iw) / 2, iy + ih), radius=ih / 2, fill=(0, 0, 0, 255))
+    shot = Image.alpha_composite(shot.convert("RGBA"), isl)
+    bezel = round(18 * S)
+    radius = round(150 * k)
+    side = round(8 * S)  # room for the side buttons
+    fw, fh = width + bezel * 2 + side * 2, h + bezel * 2
+    frame = Image.new("RGBA", (fw, fh), (0, 0, 0, 0))
+    fd = ImageDraw.Draw(frame)
+    # side buttons: action + volume on the left, power on the right
+    btn = (92, 84, 78, 255)
+    for top, ln in ((0.17, 0.045), (0.25, 0.075), (0.34, 0.075)):
+        fd.rounded_rectangle((0, fh * top, side + 6, fh * (top + ln)), radius=side, fill=btn)
+    fd.rounded_rectangle((fw - side - 6, fh * 0.27, fw - 1, fh * 0.38), radius=side, fill=btn)
+    # titanium band, then the black bezel
+    fd.rounded_rectangle((side, 0, fw - side - 1, fh - 1), radius=radius + bezel, fill=(150, 136, 124, 255))
+    fd.rounded_rectangle((side + round(4 * S), round(4 * S), fw - side - 1 - round(4 * S), fh - 1 - round(4 * S)),
+                         radius=radius + bezel - round(4 * S), fill=(8, 6, 6, 255))
+    mask = Image.new("L", (width, h), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, width - 1, h - 1), radius=radius, fill=255)
+    frame.paste(shot, (bezel + side, bezel), mask)
+    # soft highlight along the top-left edge of the glass
+    sheen = Image.new("RGBA", frame.size, (0, 0, 0, 0))
+    ImageDraw.Draw(sheen).rounded_rectangle((side + 2, 2, fw - side - 3, fh - 3), radius=radius + bezel,
+                                            outline=(255, 240, 225, 70), width=max(2, round(3 * S)))
+    return Image.alpha_composite(frame, sheen)
+
+
+def gradient_text(canvas, xy, text, font, c1, c2, spacing):
+    """Headline filled with a diagonal gradient from c1 to c2."""
+    d = ImageDraw.Draw(canvas)
+    box = d.multiline_textbbox(xy, text, font=font, spacing=spacing)
+    mask = Image.new("L", canvas.size, 0)
+    ImageDraw.Draw(mask).multiline_text(xy, text, font=font, fill=255, spacing=spacing)
+    bw, bh = box[2] - box[0], box[3] - box[1]
+    small = Image.new("RGB", (64, 64))
+    px = small.load()
+    for y in range(64):
+        for x in range(64):
+            t = min(1, max(0, (x / 63) * 0.75 + (y / 63) * 0.45))
+            px[x, y] = tuple(int(c1[i] + (c2[i] - c1[i]) * t) for i in range(3))
+    fill = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    fill.paste(small.resize((bw, bh), Image.BICUBIC), (box[0], box[1]))
+    # faint glow in the accent colour behind the words
+    glow = Image.new("RGBA", canvas.size, c2 + (0,))
+    glow.putalpha(mask.point(lambda v: v * 70 // 255).filter(ImageFilter.GaussianBlur(round(26 * S))))
+    out = Image.alpha_composite(canvas, glow)
+    out.paste(fill, (0, 0), mask)
+    return out, box
+
+
+def mix(a, b, t):
+    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+
+
+def render(cap_dir, out_dir, spec):
+    name, src, head, sub, glow = spec
+    HEAD, SUB = fonts()
+    canvas = background(glow)
+    x, y = round(92 * S), round(168 * S)
+    # gold into a lighter version of the screen's accent, so each headline picks up its page colour
+    canvas, hb = gradient_text(canvas, (x, y), head, HEAD, GOLD, mix(glow, (255, 235, 215), 0.25), round(10 * S))
+    d = ImageDraw.Draw(canvas)
+    d.text((x, hb[3] + round(30 * S)), sub, font=SUB, fill=SUBTLE)
+
+    ph = phone(cap_dir / src, round(880 * S))
+    px = (W - ph.width) // 2
+    py = H - ph.height - round(40 * S)
+    shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).rounded_rectangle((px + round(10 * S), py + round(30 * S), px + ph.width - round(10 * S), py + ph.height + round(10 * S)),
+                                             radius=round(110 * S), fill=(0, 0, 0, 170))
+    canvas = Image.alpha_composite(canvas, shadow.filter(ImageFilter.GaussianBlur(round(40 * S))))
+    canvas.alpha_composite(ph, (px, py))
+    out = canvas.convert("RGB")
+    assert out.size == (W, H)
+    out.save(out_dir / f"{name}.png", optimize=True)
+    return out_dir / f"{name}.png"
+
+
+if __name__ == "__main__":
+    cap, out = Path(sys.argv[1]), Path(sys.argv[2])
+    size = sys.argv[3] if len(sys.argv) > 3 else "1206x2622"
+    W, H = map(int, size.split("x"))
+    S = W / 1206
+    out.mkdir(parents=True, exist_ok=True)
+    only = set(sys.argv[4:])
+    for s in SHOTS:
+        if not only or s[0] in only:
+            print(render(cap, out, s))
