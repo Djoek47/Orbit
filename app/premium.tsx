@@ -67,7 +67,11 @@ export default function PremiumScreen() {
   // Our no-payment trial could not start (used up, or the server refused): never leave a dead
   // button. The page falls back to a normal Apple subscription right away.
   const [appTrialUnavailable, setAppTrialUnavailable] = useState(false);
-  const appTrial = sub.appTrial && !appTrialUnavailable;
+  // Only a household with nothing running can start a free trial. One already on its trial
+  // (Subscribe from the Poppins lock) goes straight to Apple: tapping Subscribe there tried to
+  // start a second free trial, the server refused, and the page just reappeared.
+  const householdCovered = access.ready && !access.view.appLocked;
+  const appTrial = sub.appTrial && !appTrialUnavailable && !householdCovered;
   const [accountOpen, setAccountOpen] = useState(false);
   const [eligible, setEligible] = useState<Partial<Record<'monthly' | 'yearly', boolean>>>({});
   const [storePrices, setStorePrices] = useState<Record<string, StorePrice>>({});
