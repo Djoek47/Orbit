@@ -10,6 +10,9 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H = 1206, 2622
 S = 1.0
+# Google Play: no iPhone details (Dynamic Island, iOS status bar, iPhone buttons) and a
+# shorter canvas (Play allows at most 2:1). Set by --android.
+ANDROID = False
 FONTS = Path(__file__).resolve().parent.parent / "assets" / "fonts"
 
 
@@ -67,11 +70,25 @@ def phone(capture, width):
     h = round(shot.height * width / shot.width)
     shot = shot.resize((width, h), Image.LANCZOS)
     k = width / 1206  # capture-to-screen scale
-    # Dynamic Island, sized and placed like the real one (iPhone 16/17 Pro, 1206-wide capture)
-    isl = Image.new("RGBA", (width, h), (0, 0, 0, 0))
-    iw, ih, iy = 372 * k, 110 * k, 34 * k
-    ImageDraw.Draw(isl).rounded_rectangle(((width - iw) / 2, iy, (width + iw) / 2, iy + ih), radius=ih / 2, fill=(0, 0, 0, 255))
-    shot = Image.alpha_composite(shot.convert("RGBA"), isl)
+    if ANDROID:
+        # Blank the iOS status bar (time, signal, battery): each column takes the colour just below it.
+        px = shot.load()
+        bar = round(128 * k)
+        for x in range(width):
+            c = px[x, bar + 4]
+            for y in range(bar):
+                px[x, y] = c
+        shot = shot.convert("RGBA")
+        # Android punch-hole front camera.
+        cam = ImageDraw.Draw(shot)
+        r = 22 * k
+        cam.ellipse((width / 2 - r, 46 * k - r, width / 2 + r, 46 * k + r), fill=(0, 0, 0, 255))
+    else:
+        # Dynamic Island, sized and placed like the real one (iPhone 16/17 Pro, 1206-wide capture)
+        isl = Image.new("RGBA", (width, h), (0, 0, 0, 0))
+        iw, ih, iy = 372 * k, 110 * k, 34 * k
+        ImageDraw.Draw(isl).rounded_rectangle(((width - iw) / 2, iy, (width + iw) / 2, iy + ih), radius=ih / 2, fill=(0, 0, 0, 255))
+        shot = Image.alpha_composite(shot.convert("RGBA"), isl)
     bezel = round(18 * S)
     radius = round(150 * k)
     side = round(8 * S)  # room for the side buttons
@@ -80,11 +97,18 @@ def phone(capture, width):
     fd = ImageDraw.Draw(frame)
     # side buttons: action + volume on the left, power on the right
     btn = (92, 84, 78, 255)
-    for top, ln in ((0.17, 0.045), (0.25, 0.075), (0.34, 0.075)):
-        fd.rounded_rectangle((0, fh * top, side + 6, fh * (top + ln)), radius=side, fill=btn)
-    fd.rounded_rectangle((fw - side - 6, fh * 0.27, fw - 1, fh * 0.38), radius=side, fill=btn)
-    # titanium band, then the black bezel
-    fd.rounded_rectangle((side, 0, fw - side - 1, fh - 1), radius=radius + bezel, fill=(150, 136, 124, 255))
+    if ANDROID:
+        # Android: power and volume on the right only; a dark graphite band.
+        fd.rounded_rectangle((fw - side - 6, fh * 0.20, fw - 1, fh * 0.26), radius=side, fill=btn)
+        fd.rounded_rectangle((fw - side - 6, fh * 0.30, fw - 1, fh * 0.42), radius=side, fill=btn)
+        band = (70, 66, 64, 255)
+    else:
+        for top, ln in ((0.17, 0.045), (0.25, 0.075), (0.34, 0.075)):
+            fd.rounded_rectangle((0, fh * top, side + 6, fh * (top + ln)), radius=side, fill=btn)
+        fd.rounded_rectangle((fw - side - 6, fh * 0.27, fw - 1, fh * 0.38), radius=side, fill=btn)
+        band = (150, 136, 124, 255)
+    # metal band, then the black bezel
+    fd.rounded_rectangle((side, 0, fw - side - 1, fh - 1), radius=radius + bezel, fill=band)
     fd.rounded_rectangle((side + round(4 * S), round(4 * S), fw - side - 1 - round(4 * S), fh - 1 - round(4 * S)),
                          radius=radius + bezel - round(4 * S), fill=(8, 6, 6, 255))
     mask = Image.new("L", (width, h), 0)
@@ -139,7 +163,9 @@ def render(cap_dir, out_dir, spec):
     d = ImageDraw.Draw(canvas)
     d.text((x, hb[3] + round(30 * S)), sub, font=SUB, fill=SUBTLE)
 
-    ph = phone(cap_dir / src, round(880 * S))
+    # The phone takes the height left under the headline (Play's 2:1 canvas is shorter).
+    ph_w = min(round(880 * S), round((H - 700 * S) / 2.2)) if ANDROID else round(880 * S)
+    ph = phone(cap_dir / src, ph_w)
     px = (W - ph.width) // 2
     py = H - ph.height - round(40 * S)
     shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -154,12 +180,14 @@ def render(cap_dir, out_dir, spec):
 
 
 if __name__ == "__main__":
-    cap, out = Path(sys.argv[1]), Path(sys.argv[2])
-    size = sys.argv[3] if len(sys.argv) > 3 else "1206x2622"
+    args = [a for a in sys.argv[1:] if a != "--android"]
+    ANDROID = "--android" in sys.argv
+    cap, out = Path(args[0]), Path(args[1])
+    size = args[2] if len(args) > 2 else "1206x2622"
     W, H = map(int, size.split("x"))
     S = W / 1206
     out.mkdir(parents=True, exist_ok=True)
-    only = set(sys.argv[4:])
+    only = set(args[3:])
     for s in SHOTS:
         if not only or s[0] in only:
             print(render(cap, out, s))
