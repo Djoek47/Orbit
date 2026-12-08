@@ -8,12 +8,14 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { AppText as Text } from '@/components/orbit/app-text';
 import { Moji } from '@/components/orbit/moji/moji';
 import { SeasonMascot } from '@/components/orbit/seasonal/season-decor';
-import { SEASON_SURFACE, SEASONAL_THEMES, setSeason, useSeasonal } from '@/lib/theme/seasonal';
+import { SEASONAL_THEMES, seasonSurface, setSeason, useSeasonal } from '@/lib/theme/seasonal';
+import { useOrbitOptional } from '@/store/orbit-store';
 import { useOrbitColors } from '@/lib/theme/use-orbit-colors';
 
 export function SeasonalThemes() {
   const season = useSeasonal();
   const { c, glass, glassBorder } = useOrbitColors();
+  const palette = useOrbitOptional()?.accentTheme.id ?? 'coral';
   const live = SEASONAL_THEMES.filter((t) => t.available());
   if (!live.length) return null;
   return (
@@ -21,7 +23,7 @@ export function SeasonalThemes() {
       <Text style={[styles.eyebrow, { color: c.textSubtle }]}>SEASONAL THEME</Text>
       {live.map((t) => {
         const on = season.active === t.id;
-        const sx = SEASON_SURFACE[t.id];
+        const sx = seasonSurface(t.id, palette);
         return (
           <View key={t.id} style={[styles.row, { backgroundColor: on ? sx.card : glass(0.05), borderColor: on ? sx.cardEdge : glassBorder(0.1) }]}>
             {on ? <SeasonMascot size={34} season={t.id} /> : <Moji name={t.moji} size={34} />}

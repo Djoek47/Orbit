@@ -8,6 +8,8 @@ import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnimatedTrophyTab } from '@/components/orbit/animated-trophy-tab';
+import { PeekingElf, SnowDrift } from '@/components/orbit/seasonal/season-decor';
+import { CHRISTMAS_CHROME, christmasNight, useSeasonal } from '@/lib/theme/seasonal';
 import { MorphingTabLabel } from '@/components/orbit/morphing-tab-label';
 import { SwitchPeopleIcon } from '@/components/orbit/switch-people-icon';
 import { useKeyboardVisible } from '@/lib/ui/use-keyboard-visible';
@@ -162,6 +164,9 @@ export function MakeTabBar({ state, descriptors, navigation }: BottomTabBarProps
   const typeStyle = orbit?.accentTheme.typeStyle;
   const palette = orbit?.orbitPalette;
   const isDark = palette?.isDark ?? true;
+  const christmas = useSeasonal().christmas;
+  const xmasChrome = christmas ? CHRISTMAS_CHROME[christmasNight(orbit?.accentTheme.id ?? 'sky')] : null;
+  const [barBox, setBarBox] = useState({ x: 0, width: 0 });
   const inactive = palette?.tabInactive ?? '#3A5070';
   const ink = palette?.ink ?? '#070D1C';
   const activeRouteName = state.routes[state.index]?.name;
@@ -269,7 +274,16 @@ export function MakeTabBar({ state, descriptors, navigation }: BottomTabBarProps
         styles.wrapper,
         { paddingBottom: keyboardUp ? 2 : Math.max(insets.bottom - 4, space.xs) },
       ]}>
+      {christmas ? (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { left: barBox.x, right: undefined, width: barBox.width }]}>
+          <PeekingElf barWidth={barBox.width} />
+        </View>
+      ) : null}
       <View
+        onLayout={(e) => {
+          const { x, width } = e.nativeEvent.layout;
+          if (x !== barBox.x || width !== barBox.width) setBarBox({ x, width });
+        }}
         style={[
           styles.bar,
           keyboardUp && styles.barCompact,
@@ -288,7 +302,9 @@ export function MakeTabBar({ state, descriptors, navigation }: BottomTabBarProps
           />
           <LinearGradient
             colors={
-              isDark
+              xmasChrome
+                ? [`${xmasChrome.top}AA`, `${xmasChrome.mid}80`, `${xmasChrome.mid}40`]
+                : isDark
                 ? [`${accentPrimary}33`, `${accentSecondary}1A`, 'transparent']
                 : [`${accentPrimary}40`, `${accentSecondary}28`, 'rgba(255,255,255,0.55)']
             }
@@ -304,6 +320,7 @@ export function MakeTabBar({ state, descriptors, navigation }: BottomTabBarProps
               ]}
             />
           ) : null}
+          <SnowDrift width={barBox.width} />
         </View>
         {visibleRoutes.map(({ route }) => {
           const isFocused = activeRouteName === route.name;

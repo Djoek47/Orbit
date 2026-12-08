@@ -116,10 +116,10 @@ export const SEASON_MASCOT: Record<SeasonId, Record<AccentThemeId, Mascot>> = {
     berry: { moji: 'mapleLeaf', name: 'maple leaf' },
   },
   christmas: {
-    sky: { moji: 'bell', name: 'bell' },
-    citrus: { moji: 'star', name: 'star' },
-    coral: { moji: 'santaHat', name: 'Santa hat' },
-    berry: { moji: 'gift', name: 'present' },
+    sky: { moji: 'snowman', name: 'snowman' },
+    citrus: { moji: 'gingerbread', name: 'gingerbread man' },
+    coral: { moji: 'reindeer', name: 'Rudolph' },
+    berry: { moji: 'elf', name: 'elf' },
   },
 };
 
@@ -130,9 +130,21 @@ const SEASON_ACCENT: Record<SeasonId, Record<AccentThemeId, string>> = {
   halloween: { sky: '#5BA8F0', citrus: '#FF9A2E', coral: '#FF6A3D', berry: '#A58BFF' },
   // Harvest: dusk blue, pumpkin gold, maple, cranberry.
   thanksgiving: { sky: '#7FB2D6', citrus: '#F2A33A', coral: '#E8703F', berry: '#D2557F' },
-  // Winter night: frost blue, star gold, holly red, plum.
-  christmas: { sky: '#8FD3FF', citrus: '#F5C451', coral: '#F0555A', berry: '#D27BE0' },
+  // Pine night (sky, citrus): frost blue, star gold. Cranberry night (coral, berry): tinsel
+  // gold and holly green, so the accent still pops on red.
+  christmas: { sky: '#8FD3FF', citrus: '#F5C451', coral: '#F7C35F', berry: '#7EE0A6' },
 };
+
+/** Christmas comes in two nights: pine green, or cranberry red for the warm colors. */
+export function christmasNight(paletteId: AccentThemeId): 'pine' | 'cranberry' {
+  return paletteId === 'coral' || paletteId === 'berry' ? 'cranberry' : 'pine';
+}
+
+/** The tab chrome (header and tab bar) wash for each Christmas night. */
+export const CHRISTMAS_CHROME = {
+  pine: { top: '#1F7A4E', mid: '#145A3B', line: '#E2B24A' },
+  cranberry: { top: '#B8233A', mid: '#7C1225', line: '#E2B24A' },
+} as const;
 
 /** Surfaces each season paints the app with (background, text, cards). */
 export const SEASON_SURFACE: Record<
@@ -205,6 +217,32 @@ export const SEASON_SURFACE: Record<
   },
 };
 
+type SeasonSurface = (typeof SEASON_SURFACE)[SeasonId];
+
+/** Christmas red: the cranberry night used by coral and berry. */
+const CRANBERRY_SURFACE: SeasonSurface = {
+  background: '#2A0A10',
+  backgroundSoft: '#3A1018',
+  shell: '#1E060B',
+  border: 'rgba(242, 196, 120, 0.16)',
+  text: '#FFF4F0',
+  textSoft: '#F4D7D2',
+  textMuted: '#C99B98',
+  textSubtle: '#93666A',
+  textFaint: '#55303A',
+  tabInactive: '#8E6268',
+  card: '#6E1626',
+  cardEdge: '#E2B24A',
+  cardSub: '#F6D3CE',
+  cardBody: '#FCE7E3',
+};
+
+/** The surfaces a season paints for this color (Christmas has a red and a green night). */
+export function seasonSurface(season: SeasonId, paletteId: AccentThemeId = 'sky'): SeasonSurface {
+  if (season === 'christmas' && christmasNight(paletteId) === 'cranberry') return CRANBERRY_SURFACE;
+  return SEASON_SURFACE[season];
+}
+
 /**
  * A season's night over any palette: its own surfaces and text, the color's accent made
  * seasonal. Everything not listed here (success, warning, Poppins cyan…) is untouched.
@@ -215,7 +253,7 @@ export function seasonPalette<P extends OrbitColorPalette & { isDark: boolean }>
   season: SeasonId
 ): P {
   const accent = SEASON_ACCENT[season][paletteId] ?? base.primary;
-  const s = SEASON_SURFACE[season];
+  const s = seasonSurface(season, paletteId);
   return {
     ...base,
     background: s.background,
@@ -244,6 +282,36 @@ export function halloweenPalette<P extends OrbitColorPalette & { isDark: boolean
   paletteId: AccentThemeId
 ): P {
   return seasonPalette(base, paletteId, 'halloween');
+}
+
+// ── Countdown ────────────────────────────────────────────────────────────────────────────
+
+/** Sleeps until Christmas (or New Year after it), for the Home card. */
+export function christmasCountdown(now: Date = new Date()): { title: string; sub: string; moji: MojiName; advent: number | null } {
+  const y = now.getFullYear();
+  const today = new Date(y, now.getMonth(), now.getDate()).getTime();
+  const days = (m: number, d: number, yr = y) => Math.round((new Date(yr, m, d).getTime() - today) / 86_400_000);
+  if (now.getMonth() === 0) {
+    return { title: 'Happy New Year', sub: 'Christmas packs up on January 7', moji: 'sparkles', advent: null };
+  }
+  const toXmas = days(11, 25);
+  if (toXmas > 1) {
+    return {
+      title: `${toXmas} sleeps until Christmas`,
+      sub: toXmas > 24 ? 'The elves are getting ready' : 'Every chore counts for the nice list',
+      moji: 'xmasTree',
+      advent: now.getMonth() === 11 ? now.getDate() : null,
+    };
+  }
+  if (toXmas === 1) return { title: 'Christmas Eve', sub: 'Rudolph is warming up his nose', moji: 'reindeer', advent: 24 };
+  if (toXmas === 0) return { title: 'Merry Christmas!', sub: 'Have a wonderful day together', moji: 'gift', advent: null };
+  const toNewYear = days(0, 1, y + 1);
+  return {
+    title: toNewYear === 1 ? 'New Year’s Eve' : `${toNewYear} days until New Year`,
+    sub: 'Cozy days, cocoa and a tidy house',
+    moji: 'cocoa',
+    advent: null,
+  };
 }
 
 // ── This phone's choice ──────────────────────────────────────────────────────────────────
@@ -357,7 +425,7 @@ export const SEASONAL_THEMES: SeasonalTheme[] = [
     id: 'christmas',
     name: 'Christmas',
     moji: 'xmasTree',
-    blurb: 'Snowfall, twinkling lights and a little something for your color',
+    blurb: 'Snow, twinkling lights, Rudolph’s sleigh and an elf or two',
     ends: 'Ends January 7',
     available: (now) => seasonAvailable('christmas', now),
   },

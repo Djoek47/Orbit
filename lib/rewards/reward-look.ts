@@ -4,6 +4,7 @@
  * matched on its words, and otherwise gets the gift.
  */
 import type { MojiName } from '@/components/orbit/moji/art';
+import { CHRISTMAS_REWARD_LOOKS, CHRISTMAS_REWARD_WORDS } from '@/lib/rewards/seasonal-rewards';
 
 export type RewardLook = { moji: MojiName; color: string };
 
@@ -39,9 +40,10 @@ export const DEFAULT_REWARD_LOOK: RewardLook = { moji: 'gift', color: '#FF9F1C' 
 
 export function rewardLook(input: { presetId?: string | null; title?: string | null }): RewardLook {
   if (input.presetId && BY_PRESET[input.presetId]) return BY_PRESET[input.presetId]!;
+  if (input.presetId && CHRISTMAS_REWARD_LOOKS[input.presetId]) return CHRISTMAS_REWARD_LOOKS[input.presetId]!;
   const title = input.title?.trim();
   if (title) {
-    const hit = BY_WORD.find((rule) => rule.test.test(title));
+    const hit = [...CHRISTMAS_REWARD_WORDS, ...BY_WORD].find((rule) => rule.test.test(title));
     if (hit) return hit.look;
   }
   return DEFAULT_REWARD_LOOK;

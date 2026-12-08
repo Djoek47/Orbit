@@ -21,4 +21,15 @@ for (const title of ['Dessert', 'New game', 'Anything']) {
   assert.match(rewardLook({ title }).color, /^#[0-9A-F]{6}$/i);
 }
 
+// Christmas: presets by id, and hand-typed rewards by their words (only titles sync).
+assert.equal(rewardLook({ presetId: 'xmas-cocoa' }).moji, 'cocoa');
+assert.equal(rewardLook({ presetId: 'xmas-sledding', title: 'Hill day' }).moji, 'sled');
+assert.equal(rewardLook({ title: 'Bake Christmas cookies together' }).moji, 'gingerbread');
+assert.equal(rewardLook({ title: 'Hot chocolate after school' }).moji, 'cocoa');
+assert.equal(rewardLook({ title: 'Stay up for the New Year countdown' }).moji, 'fireworks');
+assert.equal(rewardLook({ title: 'Open one present early' }).moji, 'gift');
+// "elf" only as a word: a new shelf is still furniture, staying up late is still the moon.
+assert.equal(rewardLook({ title: 'New shelf for my room' }).moji, 'sofa');
+assert.equal(rewardLook({ title: 'Stay up late' }).moji, 'moon');
+
 console.log('reward-look: ok');

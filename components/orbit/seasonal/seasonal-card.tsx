@@ -4,18 +4,30 @@
  * button. Renders nothing out of season.
  */
 import * as Haptics from 'expo-haptics';
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
+import Animated, {
+  cancelAnimation,
+  FadeInDown,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+  ZoomIn,
+} from 'react-native-reanimated';
 
 import { AppText as Text } from '@/components/orbit/app-text';
 import { Moji } from '@/components/orbit/moji/moji';
 import { HalloweenKitten } from '@/components/orbit/seasonal/halloween-decor';
-import { Holly, MapleLeafShape } from '@/components/orbit/seasonal/season-decor';
+import { Holly, MapleLeafShape, SeasonMascot } from '@/components/orbit/seasonal/season-decor';
 import {
+  christmasCountdown,
   daysUntil,
   dismissSeasonCard,
   SEASON_MASCOT,
-  SEASON_SURFACE,
+  seasonSurface,
   setSeason,
   useSeasonal,
   type SeasonId,
@@ -42,8 +54,10 @@ const COPY: Record<
   christmas: {
     name: 'Christmas',
     bigDay: 'Merry Christmas',
-    on: (m) => `Snow, twinkling lights and a ${m} all over the app. It leaves on its own on January 7.`,
-    off: (m) => `Try the winter theme: snow, twinkling lights and a ${m} for your color. Turn it off any time.`,
+    on: (m) =>
+      `Snow, twinkling lights, Rudolph’s sleigh and a ${m} all over the app. It packs up on its own on January 7.`,
+    off: (m) =>
+      `Try the Christmas theme: snow, twinkling lights, Rudolph’s sleigh, a peeking elf and a ${m} for your color. Turn it off any time.`,
   },
 };
 
@@ -57,7 +71,7 @@ export function SeasonCard({ placement }: { placement: 'home' | 'activity' }) {
   const palette = orbit?.accentTheme.id ?? 'coral';
   const mascot = SEASON_MASCOT[season][palette];
   const copy = COPY[season];
-  const surface = SEASON_SURFACE[season];
+  const surface = seasonSurface(season, palette);
   const days = daysUntil(season);
   const accent = orbit?.accentTheme.primary ?? surface.cardEdge;
   const on = state.active === season;
@@ -126,6 +140,73 @@ export function SeasonCard({ placement }: { placement: 'home' | 'activity' }) {
   );
 }
 
+/** Today's advent dot: a gold star that twinkles. */
+function TodayStar() {
+  const reduce = useReducedMotion();
+  const s = useSharedValue(1);
+  useEffect(() => {
+    if (reduce) return;
+    s.value = withRepeat(withSequence(withTiming(1.35, { duration: 700 }), withTiming(1, { duration: 700 })), -1);
+    return () => cancelAnimation(s);
+  }, [reduce, s]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
+  return (
+    <Animated.View style={style}>
+      <Moji name="star" size={14} />
+    </Animated.View>
+  );
+}
+
+/**
+ * Home's Christmas countdown, shown while the theme is on: sleeps until Christmas with an
+ * advent row (December 1 to 24), then Christmas Day, then the days to New Year.
+ */
+export function ChristmasCountdownCard() {
+  const state = useSeasonal();
+  const orbit = useOrbitOptional();
+  if (!state.christmas) return null;
+  const palette = orbit?.accentTheme.id ?? 'coral';
+  const surface = seasonSurface('christmas', palette);
+  const info = christmasCountdown();
+  return (
+    <Animated.View
+      entering={FadeInDown.springify()}
+      accessibilityRole="summary"
+      accessibilityLabel={`${info.title}. ${info.sub}`}
+      style={[styles.card, styles.countdown, { backgroundColor: surface.card, borderColor: `${surface.cardEdge}99` }]}>
+      <View style={styles.mascot}>
+        <SeasonMascot size={46} season="christmas" />
+      </View>
+      <View style={styles.head}>
+        <Moji name={info.moji} size={30} />
+        <View style={{ flex: 1, paddingRight: 58 }}>
+          <Text style={[styles.title, { color: surface.text }]}>{info.title}</Text>
+          <Text style={[styles.sub, { color: surface.cardSub }]}>{info.sub}</Text>
+        </View>
+      </View>
+      {info.advent ? (
+        <View style={styles.advent} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {Array.from({ length: 24 }, (_, i) => {
+            const n = i + 1;
+            if (n === info.advent) return <TodayStar key={n} />;
+            return (
+              <View
+                key={n}
+                style={[
+                  styles.adventDot,
+                  n < info.advent!
+                    ? { backgroundColor: surface.cardEdge }
+                    : { backgroundColor: 'transparent', borderColor: `${surface.cardSub}55`, borderWidth: 1 },
+                ]}
+              />
+            );
+          })}
+        </View>
+      ) : null}
+    </Animated.View>
+  );
+}
+
 /** @deprecated The card now covers every season. */
 export const HalloweenCard = SeasonCard;
 
@@ -146,4 +227,8 @@ const styles = StyleSheet.create({
   pill: { borderRadius: 999, minHeight: 40, justifyContent: 'center', paddingHorizontal: 16 },
   alt: { backgroundColor: 'rgba(255,255,255,0.14)' },
   pillText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  countdown: { borderWidth: 1 },
+  mascot: { position: 'absolute', right: 12, top: 10 },
+  advent: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', paddingRight: 2 },
+  adventDot: { borderRadius: 3.5, height: 7, width: 7 },
 });

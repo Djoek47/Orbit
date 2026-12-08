@@ -32,6 +32,10 @@ console.log('seasonal — ok');
 
 // ── Thanksgiving and Christmas ──────────────────────────────────────────────────────────
 import {
+  christmasCountdown,
+  christmasNight,
+  SEASON_SURFACE,
+  seasonSurface,
   christmasWindow,
   currentSeason,
   daysUntil,
@@ -81,5 +85,28 @@ for (const s of ['thanksgiving', 'christmas'] as const) {
   const p = seasonPalette(base, 'coral', s) as unknown as Record<string, unknown>;
   assert.equal(p.isDark, true);
   assert.equal(p.success, '#34D399');
+}
+// Christmas has two nights: cranberry red for coral and berry, pine green for sky and citrus.
+assert.equal(christmasNight('coral'), 'cranberry');
+assert.equal(christmasNight('berry'), 'cranberry');
+assert.equal(christmasNight('sky'), 'pine');
+assert.equal(christmasNight('citrus'), 'pine');
+assert.notEqual(seasonSurface('christmas', 'coral').background, seasonSurface('christmas', 'sky').background);
+assert.equal(seasonSurface('halloween', 'coral').background, SEASON_SURFACE.halloween.background);
+assert.equal(
+  (seasonPalette(base, 'berry', 'christmas') as unknown as { background: string }).background,
+  seasonSurface('christmas', 'berry').background
+);
+// The countdown: sleeps with an advent day, Christmas Eve, the day, then New Year.
+assert.equal(christmasCountdown(new Date(2026, 11, 8)).title, '17 sleeps until Christmas');
+assert.equal(christmasCountdown(new Date(2026, 11, 8)).advent, 8);
+assert.equal(christmasCountdown(new Date(2026, 10, 30)).advent, null);
+assert.equal(christmasCountdown(new Date(2026, 11, 24)).title, 'Christmas Eve');
+assert.equal(christmasCountdown(new Date(2026, 11, 25, 18)).title, 'Merry Christmas!');
+assert.equal(christmasCountdown(new Date(2026, 11, 27)).title, '5 days until New Year');
+assert.equal(christmasCountdown(new Date(2026, 11, 31)).title, 'New Year’s Eve');
+assert.equal(christmasCountdown(new Date(2027, 0, 3)).title, 'Happy New Year');
+for (let d = new Date(2026, 10, 30); d < new Date(2027, 0, 7); d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+  assert.ok(MOJI_ART[christmasCountdown(d).moji], d.toDateString());
 }
 console.log('seasonal ok');

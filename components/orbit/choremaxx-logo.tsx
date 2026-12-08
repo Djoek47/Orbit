@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
-import { useSeasonal } from '@/lib/theme/seasonal';
+import { christmasNight, useSeasonal } from '@/lib/theme/seasonal';
 
 import { resolveBrandLockup, type BrandLockupColors } from '@/constants/brand-lockup';
 import { useOrbitOptional } from '@/store/orbit-store';
@@ -26,7 +26,20 @@ type ChoremaxxLogoProps = {
 
 function useBrandLockup(): BrandLockupColors {
   const orbit = useOrbitOptional();
-  return resolveBrandLockup(orbit?.accentTheme.id, orbit?.orbitPalette.isDark ?? false);
+  const { christmas } = useSeasonal();
+  const base = resolveBrandLockup(orbit?.accentTheme.id, orbit?.orbitPalette.isDark ?? false);
+  if (!christmas) return base;
+  // Christmas: snow on the roof, a gold star, and the house in the other Christmas color
+  // (red on the pine night, green on the cranberry night).
+  const cranberry = christmasNight(orbit?.accentTheme.id ?? 'sky') === 'cranberry';
+  return {
+    ...base,
+    sparkle: '#F5C451',
+    roof: '#FFFFFF',
+    body: cranberry ? '#5CC983' : '#F0555A',
+    chore: '#FFF6EC',
+    maxx: cranberry ? '#F5C451' : '#FF7A7E',
+  };
 }
 
 /**
@@ -135,10 +148,15 @@ export function ChoremaxxIcon({ width = 34, height = 30, colors }: IconProps) {
       ) : null}
       {christmas ? (
         <>
-          {/* Santa hat: red cone flopping right, white brim, pompom. */}
-          <Path d="M21 6.2 C22 -1.5 30 -4.5 35.5 -1 C37.6 0.4 38.6 2.4 38.8 4.6 L35.6 4.2 C35 2.2 33.6 1.2 32 1.4 L34.6 6.2 Z" fill="#E5484D" />
-          <Path d="M19.5 6.6 C24 4.4 32 4.4 36.5 6.6 C36.6 8.2 36 8.6 34.8 8.6 C30 7.4 26 7.4 21.2 8.6 C20 8.6 19.4 8.2 19.5 6.6 Z" fill="#FFFFFF" />
-          <Path d="M39 4.4 a2 2 0 1 0 0.01 0 Z" fill="#FFFFFF" />
+          {/* Santa hat sitting on the roof's peak: the brim arches over the apex, the tip flops
+              right and the pompom hangs off its end. */}
+          <Path d="M20.8 5.6 C21.2 -0.8 25.6 -4.4 30.6 -4.2 C35 -4 38.6 -1.2 40 3.2 C40.3 4.2 39.4 4.8 38.6 4.2 C37.4 1.8 35.6 0.6 33.8 1 L35.2 5.6 Z" fill="#E5484D" />
+          <Path d="M33.8 1 C35.6 0.6 37.4 1.8 38.6 4.2 C37.6 2.4 36 1.6 34.4 2 Z" fill="#B8323A" />
+          <Path d="M25 0.2 C26 -2.2 28.4 -3.4 30.6 -3.4" stroke="#FF8A8E" strokeWidth={0.9} strokeLinecap="round" fill="none" />
+          <Path d="M18.6 7 Q28 1.6 37.4 7 Q38 9.4 36 9.6 Q28 5.4 20 9.6 Q18 9.4 18.6 7 Z" fill="#FFFFFF" />
+          <Path d="M20.4 9 Q28 5.2 35.6 9" stroke="#DCE6EE" strokeWidth={0.8} fill="none" />
+          <Circle cx={39.6} cy={5} r={2.4} fill="#FFFFFF" />
+          <Circle cx={40.3} cy={5.8} r={1.1} fill="#DCE6EE" opacity={0.7} />
         </>
       ) : null}
       {thanksgiving ? (

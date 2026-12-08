@@ -20,10 +20,12 @@ import {
   REWARD_FREQUENCY_LABELS,
   REWARD_PRESETS,
   type RewardFrequency,
+  type RewardPreset,
 } from '@/lib/rewards/reward-presets';
 import { MemberGlyph } from '@/components/orbit/member-glyph';
 import { Moji } from '@/components/orbit/moji/moji';
 import { rewardLook } from '@/lib/rewards/reward-look';
+import { findRewardPreset, seasonalRewardPresets } from '@/lib/rewards/seasonal-rewards';
 import { useOrbitColors } from '@/lib/theme/use-orbit-colors';
 import { useOrbit } from '@/store/orbit-store';
 import { AppText as Text } from '@/components/orbit/app-text';
@@ -89,7 +91,7 @@ export default function CreateRewardScreen() {
   );
 
   const selectPreset = (id: string) => {
-    const preset = REWARD_PRESETS.find((item) => item.id === id);
+    const preset = findRewardPreset(id);
     if (!preset) return;
     setPresetId(id);
     setTitle(preset.title);
@@ -136,7 +138,7 @@ export default function CreateRewardScreen() {
     setBusy(true);
     try {
       const assigned = assignableMembers.find((member) => member.id === assignMemberId);
-      const preset = presetId ? REWARD_PRESETS.find((item) => item.id === presetId) : undefined;
+      const preset = findRewardPreset(presetId);
       if (isEditing && existing) {
         await updateReward({
           ...existing,
@@ -198,6 +200,46 @@ export default function CreateRewardScreen() {
   };
 
   const look = rewardLook({ presetId, title });
+  const xmasShelf = isEditing ? [] : seasonalRewardPresets();
+  const renderPresetTile = (preset: RewardPreset, index: number) => {
+                const active = presetId === preset.id;
+                const tone = rewardLook({ presetId: preset.id, title: preset.title });
+                return (
+                  <Animated.View
+                    key={preset.id}
+                    entering={FadeInDown.delay(40 + index * 30).springify().damping(18)}
+                    style={styles.tileWrap}>
+                    <Pressable
+                      onPress={() => selectPreset(preset.id)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      accessibilityLabel={`${preset.title}, ${REWARD_FREQUENCY_LABELS[preset.defaultFrequency]}`}
+                      style={({ pressed }) => [
+                        styles.tile,
+                        {
+                          backgroundColor: active ? `${tone.color}2E` : glass(0.05),
+                          borderColor: active ? `${tone.color}99` : glassBorder(0.1),
+                          transform: [{ scale: pressed ? 0.97 : 1 }],
+                        },
+                      ]}>
+                      <View style={[styles.tileMoji, { backgroundColor: `${tone.color}22` }]}>
+                        <Moji name={tone.moji} size={26} />
+                      </View>
+                      <Text style={[styles.tileTitle, { color: c.text }]} numberOfLines={2}>
+                        {preset.title}
+                      </Text>
+                      <Text style={[styles.tileMeta, { color: tone.color }]}>
+                        {REWARD_FREQUENCY_LABELS[preset.defaultFrequency]}
+                      </Text>
+                      {active ? (
+                        <View style={[styles.tileTick, { backgroundColor: tone.color }]}>
+                          <MaterialIcons name="check" size={13} color="#041018" />
+                        </View>
+                      ) : null}
+                    </Pressable>
+                  </Animated.View>
+                );
+  };
   const assignedName = assignableMembers.find((m) => m.id === assignMemberId)?.name;
 
   const frequencies = (Object.keys(REWARD_FREQUENCY_LABELS) as RewardFrequency[]).map((key) => ({
@@ -250,47 +292,20 @@ export default function CreateRewardScreen() {
       <GlassCard style={styles.card}>
         {!isEditing ? (
           <>
+            {xmasShelf.length ? (
+              <>
+                <View style={styles.shelfHead}>
+                  <Moji name="xmasTree" size={20} />
+                  <Text style={[styles.fieldLabel, { color: c.textMuted, marginBottom: 0 }]}>Christmas specials</Text>
+                </View>
+                <View style={styles.tiles}>
+                  {xmasShelf.map((preset, index) => renderPresetTile(preset, index))}
+                </View>
+              </>
+            ) : null}
             <Text style={[styles.fieldLabel, { color: c.textMuted }]}>Start from one of these</Text>
             <View style={styles.tiles}>
-              {REWARD_PRESETS.map((preset, index) => {
-                const active = presetId === preset.id;
-                const tone = rewardLook({ presetId: preset.id, title: preset.title });
-                return (
-                  <Animated.View
-                    key={preset.id}
-                    entering={FadeInDown.delay(40 + index * 30).springify().damping(18)}
-                    style={styles.tileWrap}>
-                    <Pressable
-                      onPress={() => selectPreset(preset.id)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: active }}
-                      accessibilityLabel={`${preset.title}, ${REWARD_FREQUENCY_LABELS[preset.defaultFrequency]}`}
-                      style={({ pressed }) => [
-                        styles.tile,
-                        {
-                          backgroundColor: active ? `${tone.color}2E` : glass(0.05),
-                          borderColor: active ? `${tone.color}99` : glassBorder(0.1),
-                          transform: [{ scale: pressed ? 0.97 : 1 }],
-                        },
-                      ]}>
-                      <View style={[styles.tileMoji, { backgroundColor: `${tone.color}22` }]}>
-                        <Moji name={tone.moji} size={26} />
-                      </View>
-                      <Text style={[styles.tileTitle, { color: c.text }]} numberOfLines={2}>
-                        {preset.title}
-                      </Text>
-                      <Text style={[styles.tileMeta, { color: tone.color }]}>
-                        {REWARD_FREQUENCY_LABELS[preset.defaultFrequency]}
-                      </Text>
-                      {active ? (
-                        <View style={[styles.tileTick, { backgroundColor: tone.color }]}>
-                          <MaterialIcons name="check" size={13} color="#041018" />
-                        </View>
-                      ) : null}
-                    </Pressable>
-                  </Animated.View>
-                );
-              })}
+              {REWARD_PRESETS.map((preset, index) => renderPresetTile(preset, index))}
               <Animated.View
                 entering={FadeInDown.delay(40 + REWARD_PRESETS.length * 30).springify().damping(18)}
                 style={styles.tileWrap}>
@@ -367,11 +382,11 @@ export default function CreateRewardScreen() {
         </View>
 
         {presetId &&
-        REWARD_PRESETS.find((item) => item.id === presetId)?.quantityOptions?.length ? (
+        findRewardPreset(presetId)?.quantityOptions?.length ? (
           <>
             <Text style={[styles.fieldLabel, { color: c.textMuted }]}>Quantity</Text>
             <View style={styles.chipRow}>
-              {REWARD_PRESETS.find((item) => item.id === presetId)!.quantityOptions!.map((option) => {
+              {findRewardPreset(presetId)!.quantityOptions!.map((option) => {
                 const active = quantity === option;
                 return (
                   <Pressable
@@ -470,6 +485,7 @@ export default function CreateRewardScreen() {
 }
 
 const styles = StyleSheet.create({
+  shelfHead: { alignItems: 'center', flexDirection: 'row', gap: 6 },
   card: { gap: space.md },
   preview: {
     alignItems: 'center',

@@ -45,7 +45,7 @@ import {
   HalloweenKitten,
 } from '@/components/orbit/seasonal/halloween-decor';
 import { Holly, SeasonMascot } from '@/components/orbit/seasonal/season-decor';
-import { SEASON_SURFACE, useSeasonal } from '@/lib/theme/seasonal';
+import { seasonSurface, useSeasonal } from '@/lib/theme/seasonal';
 import * as Haptics from 'expo-haptics';
 
 export type PremiumUsagePanel = {
@@ -203,7 +203,7 @@ export function PremiumPaywall({
   const season = useSeasonal().active;
   const halloween = season === 'halloween';
   const seasonal = season !== null;
-  const sx = season ? SEASON_SURFACE[season] : null;
+  const sx = season ? seasonSurface(season, accentTheme.id) : null;
   const [burst, setBurst] = useState(0);
   const [pop, setPop] = useState(0);
   const savings = yearly.savingsLabel;

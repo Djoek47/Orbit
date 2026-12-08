@@ -17,6 +17,7 @@ import Animated, {
 
 import { Avatar } from '@/components/orbit/avatar';
 import { FireEdgeProgress } from '@/components/orbit/fire-edge-progress';
+import { CandyCaneStripes } from '@/components/orbit/seasonal/season-decor';
 import { GlassCard } from '@/components/orbit/glass-card';
 import { freshnessLabel } from '@/lib/refresh/day-rollover';
 import { glassFill, useOrbitColors } from '@/lib/theme/use-orbit-colors';
@@ -261,14 +262,17 @@ export function TodayTasksCard({
             </View>
 
             <View style={[styles.progressTrack, { backgroundColor: glass(0.08) }]}>
-              <LinearGradient
-                colors={
-                  complete ? ['#FB923C', '#FBBF24'] : [accentTheme.primary, accentTheme.secondary]
-                }
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={[styles.progressFill, { width: `${pct}%` }]}
-              />
+              <View style={[styles.progressFill, { width: `${pct}%`, overflow: 'hidden' }]}>
+                <LinearGradient
+                  colors={
+                    complete ? ['#FB923C', '#FBBF24'] : [accentTheme.primary, accentTheme.secondary]
+                  }
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={StyleSheet.absoluteFill}
+                />
+                <CandyCaneStripes height={8} />
+              </View>
             </View>
 
             {!mineOnly && perPerson.length > 0 ? (

@@ -9,6 +9,7 @@ import { ChoremaxxBadge } from '@/components/orbit/choremaxx-logo';
 import { useAdaptive } from '@/components/orbit/layout/adaptive';
 import { TourTarget } from '@/components/orbit/tour/tour-target';
 import { poppinsUiOrchestrator, usePoppinsUiDrive } from '@/lib/poppins/ui-orchestrator';
+import { CHRISTMAS_CHROME, christmasNight, useSeasonal } from '@/lib/theme/seasonal';
 import { useOrbit } from '@/store/orbit-store';
 import { AppText as Text } from '@/components/orbit/app-text';
 
@@ -44,7 +45,10 @@ export function GlobalHeaderChips() {
   )?.data?.tone;
   const bellTone =
     permissionTone === 'granted' ? '#34D399' : permissionTone === 'removed' ? '#FF9F1C' : null;
-  const accent = accentTheme.primary;
+  // Christmas paints the header in its night: pine green or cranberry red, with a gold edge,
+  // and the buttons turn tinsel gold so they read on either.
+  const xmas = useSeasonal().christmas ? CHRISTMAS_CHROME[christmasNight(accentTheme.id)] : null;
+  const accent = xmas ? '#FFE3A3' : accentTheme.primary;
   const secondary = accentTheme.secondary;
   const isDark = orbitPalette.isDark;
   const blurTint = isDark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight';
@@ -68,11 +72,15 @@ export function GlobalHeaderChips() {
           style={StyleSheet.absoluteFill}
         />
         <LinearGradient
-          colors={[
-            `${accent}${isDark ? 'CC' : 'D9'}`,
-            `${secondary}${isDark ? 'A8' : 'B8'}`,
-            `${orbitPalette.background}${isDark ? 'E6' : 'F2'}`,
-          ]}
+          colors={
+            xmas
+              ? [`${xmas.top}F0`, `${xmas.mid}E6`, `${orbitPalette.background}F2`]
+              : [
+                  `${accent}${isDark ? 'CC' : 'D9'}`,
+                  `${secondary}${isDark ? 'A8' : 'B8'}`,
+                  `${orbitPalette.background}${isDark ? 'E6' : 'F2'}`,
+                ]
+          }
           locations={[0, 0.55, 1]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
@@ -143,7 +151,7 @@ export function GlobalHeaderChips() {
           </TourTarget>
         </View>
       </View>
-      <View style={[styles.hairline, { backgroundColor: `${accent}66` }]} />
+      <View style={[styles.hairline, { backgroundColor: xmas ? xmas.line : `${accent}66` }, xmas ? { height: 1.5 } : null]} />
     </View>
   );
 }
