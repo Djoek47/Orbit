@@ -34,10 +34,10 @@ SHOTS = [
     ("03-switch", "sk-switch.png", "SWITCH KIDS\nINSTANTLY ON A\nSHARED DEVICE", "", (110, 200, 170)),
     ("04-follows", "sk-rules.png", "SET THEM ONCE.\nTHE HOUSE\nFOLLOWS.", "", (70, 200, 150)),
     ("05-theirs", "tasks.png", "EVERY ONE\nKNOWS EXACTLY\nWHAT\u2019S THEIRS", "", (232, 120, 70)),
-    # Slides 6-8: kept as they were in the 1.1 set (approved).
-    ("06-poppins", "poppins.png", "POPPINS KEEPS\nTHE HOUSE\nIN STEP", "Talk or type. Poppins sets it up.", (236, 110, 170)),
-    ("07-shopping", "shopping.png", "SHOP IN\nWALKING ORDER", "Your list, sorted by aisle", (220, 160, 80)),
-    ("08-trips", "trips.png", "ONE DRIVE,\nEVERY ERRAND", "All the day's stops in one route", (70, 180, 240)),
+    # Slides 6-8: headlines from the 1.1 set, no sublines (like 1-5).
+    ("06-poppins", "poppins.png", "POPPINS KEEPS\nTHE HOUSE\nIN STEP", "", (236, 110, 170)),
+    ("07-shopping", "shopping.png", "SHOP IN\nWALKING ORDER", "", (220, 160, 80)),
+    ("08-trips", "trips.png", "ONE DRIVE,\nEVERY ERRAND", "", (70, 180, 240)),
 ]
 
 
