@@ -205,7 +205,7 @@ def compose_header(w: int, h: int) -> Image.Image:
     f_title = font(FONT_XB, title_size)
 
     f_sub = font(FONT_SB, max(22, int(title_size * 0.36)))
-    sub = "The calm OS for your household"
+    sub = "The OS for your household"
 
     chore_w, title_h, _ = text_size(f_title, "chore")
     maxx_w, _, _ = text_size(f_title, "maxx")
@@ -310,7 +310,7 @@ def compose_search(w: int, h: int) -> Image.Image:
 
     f_sub = font(FONT_XB, max(26, int(title_size * 0.32)))
     sub_y = title_y + int(title_size * 1.20)
-    d.text((left, sub_y), "The calm OS for your household", font=f_sub, fill=INK)
+    d.text((left, sub_y), "The OS for your household", font=f_sub, fill=INK)
 
     f_tag = font(FONT_SB, max(20, int(title_size * 0.22)))
     tag_y = sub_y + int(title_size * 0.58)

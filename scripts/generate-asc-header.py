@@ -148,7 +148,7 @@ def compose(cap):
     wb = d.textbbox((x0, ty), "choremaxx", font=f_word)
 
     f_tag = ImageFont.truetype(SB, 112)
-    tag = "The calm OS for your household"
+    tag = "The OS for your household"
     tw = d.textlength(tag, font=f_tag)
     d.text((cx - tw / 2, wb[3] + 70), tag, font=f_tag, fill=CREAM)
     return img.convert("RGB")

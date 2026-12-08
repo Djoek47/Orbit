@@ -28,16 +28,12 @@ SUBTLE = (226, 196, 158)
 # (output name, capture file, headline, subline, glow colour)
 # Headlines: the admin's slogans (Nov 1 brief) where a screen exists; same capitals style for the rest.
 SHOTS = [
-    ("01-game", "home.png", "MAKE CHORES\nTHE GAME OF\nTHE HOUSE", "Today's tasks for the whole family", (232, 120, 70)),
-    ("02-ownership", "tasks.png", "EVERYONE KNOWS\nEXACTLY WHAT\u2019S\nTHEIRS", "Each kid sees their own tasks and XP", (232, 120, 70)),
-    ("03-switch", "activity.png", "SWITCH KIDS\nINSTANTLY ON A\nSHARED DEVICE", "Set the roles. Everyone gets their own view.", (110, 200, 170)),
-    ("04-health", "health.png", "SEE WHO\u2019S\nACTUALLY DOING\nTHE WORK", "Completion, streaks and open tasks", (70, 200, 150)),
-    ("05-motivation", "ranks.png", "CHORES THEY\u2019LL\nFIGHT TO FINISH", "XP, streaks and The Week's Crown", (240, 190, 70)),
-    ("06-rewards", "rewards.png", "TURN CHORES INTO\nREAL REWARDS", "Pick from the library or mint your own", (120, 200, 110)),
-    ("07-poppins", "poppins.png", "POPPINS KEEPS\nTHE HOUSE\nIN STEP", "Talk or type. Poppins sets it up.", (236, 110, 170)),
-    ("08-groceries", "groceries.png", "A SHARED LIST\nTHAT SORTS\nITSELF", "Every item lands in the right aisle", (232, 120, 70)),
-    ("09-shopping", "shopping.png", "SHOP IN\nWALKING ORDER", "Your list, sorted by aisle", (220, 160, 80)),
-    ("10-trips", "trips.png", "ONE DRIVE,\nEVERY ERRAND", "All the day's stops in one route", (70, 180, 240)),
+    # The admin's five phrases (Nov 1 brief), in his order, word for word. No sublines.
+    ("01-game", "home.png", "MAKE CHORES\nTHE GAME OF\nTHE HOUSE", "", (232, 120, 70)),
+    ("02-work", "ranks.png", "SEE WHO\u2019S\nACTUALLY DOING\nTHE WORK", "", (240, 190, 70)),
+    ("03-switch", "activity.png", "SWITCH KIDS\nINSTANTLY ON A\nSHARED DEVICE", "", (110, 200, 170)),
+    ("04-follows", "health.png", "SET THEM ONCE.\nTHE HOUSE\nFOLLOWS.", "", (70, 200, 150)),
+    ("05-theirs", "tasks.png", "EVERY ONE\nKNOWS EXACTLY\nWHAT\u2019S THEIRS", "", (232, 120, 70)),
 ]
 
 
@@ -160,8 +156,9 @@ def render(cap_dir, out_dir, spec):
     x, y = round(92 * S), round(168 * S)
     # gold into a lighter version of the screen's accent, so each headline picks up its page colour
     canvas, hb = gradient_text(canvas, (x, y), head, HEAD, GOLD, mix(glow, (255, 235, 215), 0.25), round(10 * S))
-    d = ImageDraw.Draw(canvas)
-    d.text((x, hb[3] + round(30 * S)), sub, font=SUB, fill=SUBTLE)
+    if sub:
+        d = ImageDraw.Draw(canvas)
+        d.text((x, hb[3] + round(30 * S)), sub, font=SUB, fill=SUBTLE)
 
     # The phone takes the height left under the headline (Play's 2:1 canvas is shorter).
     ph_w = min(round(880 * S), round((H - 700 * S) / 2.2)) if ANDROID else round(880 * S)
