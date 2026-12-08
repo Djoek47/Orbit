@@ -34,6 +34,8 @@ SHOTS = [
     ("03-switch", "sk-switch.png", "SWITCH KIDS\nINSTANTLY ON A\nSHARED DEVICE", "", (110, 200, 170)),
     ("04-follows", "sk-rules.png", "SET THEM ONCE.\nTHE HOUSE\nFOLLOWS.", "", (70, 200, 150)),
     ("05-theirs", "tasks.png", "EVERY ONE\nKNOWS EXACTLY\nWHAT\u2019S THEIRS", "", (232, 120, 70)),
+    # Sixth slide: Poppins, named only (no slogan of ours).
+    ("06-poppins", "poppins.png", "POPPINS", "", (236, 110, 170)),
 ]
 
 
