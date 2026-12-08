@@ -38,11 +38,11 @@ export const VOCAB = {
   /** Monthly Rescue token button. */
   rescueFree: 'Rescue my streak · Free',
   /** Monthly token helper under the button. */
-  firstRescueOnUs: 'Your monthly rescue token covers this.',
+  firstRescueOnUs: 'You get one Rescue a month. Use it now and your streak keeps going.',
   /** Decline rescue — plain text, never a filled competing button. */
-  keepXpInstead: 'Keep my XP instead',
+  keepXpInstead: 'Not now',
   /** Expired tasks stay gone after a rescue. */
-  rescueDoesNotRestoreTasks: "Either way, Wednesday's tasks are gone.",
+  rescueDoesNotRestoreTasks: 'The missed jobs stay missed. Without a Rescue, the streak ends tomorrow night.',
   /** Create-action verb only — never a noun category. */
   mintAReward: 'Mint a reward',
   /** Origin badge on ledger rows (asked, not minted catalogue). */

@@ -34,7 +34,7 @@ export function HomeHouseRulesCard({ household, currentMember, accentColor, onPr
   const streak = currentMember?.streak ?? 0;
   const liveDots = liveStreakDotsModel({
     streakDays: streak,
-    consecutiveMissesToEnd: doc.constants.streak.consecutiveMissesToEnd,
+    consecutiveMissesToEnd: doc.constants.streak.rollingWindowDays,
   });
   const teaserRule =
     groups.find((g) => g.chapter.key === 'deadlines')?.rules[0] ??

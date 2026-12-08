@@ -1,11 +1,14 @@
 /**
- * Wire Revision D day classification into production rollover.
- * After a local day has been expired/carried, classify each member and
- * apply cliffs / Rescue offers via the streak engine.
+ * Which days to close on each member's streak, and how each went.
+ *
+ * At catch-up (app open, back to the foreground) every phone looks at the days since the
+ * member's streak was last checked, classifies them from the household's tasks, and sends
+ * them to the server (`streak_sync`). Days already checked are ignored there, so it doesn't
+ * matter how many phones send the same day.
  */
-import { countsTowardDailyStreak } from '@/lib/scoring/counts-toward-daily-streak';
 import { classifyDay, type QualifyingOccurrence } from '@/lib/scoring/classify-day';
-import { applyMemberDayClass, ensureMemberStreak } from '@/lib/streaks/mock-streak-store';
+import { addLocalDays } from '@/lib/streaks/local-date';
+import type { StreakDayReport } from '@/lib/streaks/natural-streak';
 import { isExpiredStatus } from '@/lib/tasks/recurring';
 import { taskMatchesAssignee } from '@/lib/tasks/split-assign';
 import type { HouseholdMember, HouseholdTask } from '@/types/orbit';
@@ -17,96 +20,63 @@ function occurrenceStatus(task: HouseholdTask): QualifyingOccurrence['status'] {
   return 'pending';
 }
 
-export function weekToDateGrossXp(
-  tasks: HouseholdTask[],
-  memberName: string,
-  localDate: string
-): number {
-  // Rough week window: Mon–Sun containing localDate (ISO week-ish via date math).
-  const [y, m, d] = localDate.split('-').map(Number);
-  const anchor = new Date(Date.UTC(y, (m ?? 1) - 1, d ?? 1));
-  const dow = anchor.getUTCDay(); // 0 Sun
-  const mondayOffset = dow === 0 ? -6 : 1 - dow;
-  const monday = new Date(anchor);
-  monday.setUTCDate(anchor.getUTCDate() + mondayOffset);
-  const sunday = new Date(monday);
-  sunday.setUTCDate(monday.getUTCDate() + 6);
-  const startKey = monday.toISOString().slice(0, 10);
-  const endKey = sunday.toISOString().slice(0, 10);
-
-  let sum = 0;
-  for (const task of tasks) {
-    if (!taskMatchesAssignee(task, memberName)) continue;
-    if (task.status !== 'Completed') continue;
-    const key = task.occurrenceDate || (task.completedAt ? task.completedAt.slice(0, 10) : '');
-    if (!key || key < startKey || key > endKey) continue;
-    sum += task.awardedXp ?? task.xp ?? 0;
-  }
-  return sum;
-}
-
-export type RolloverStreakResult = {
-  memberId: string;
-  dayClass: ReturnType<typeof classifyDay>;
-  streak: number;
-  pendingRescue: boolean;
-};
-
-/**
- * Classify `localDate` for each active non-shared-device member and update the engine.
- * Returns streak numbers to sync onto household.members.
- */
-export function applyRolloverStreaksForDay(input: {
-  localDate: string;
-  members: HouseholdMember[];
+/** How one member's day went: complete, missed, neutral (no daily jobs) or recess. */
+export function classifyMemberDay(input: {
+  member: Pick<HouseholdMember, 'name'>;
   tasks: HouseholdTask[];
-  recessMemberNames?: Set<string>;
-}): RolloverStreakResult[] {
-  const results: RolloverStreakResult[] = [];
-  const recess = input.recessMemberNames ?? new Set<string>();
-
-  for (const member of input.members) {
-    if (member.status !== 'active') continue;
-    if (member.role === 'shared-device') continue;
-
-    ensureMemberStreak(member.id);
-
-    const dayTasks = input.tasks.filter(
-      (task) =>
-        taskMatchesAssignee(task, member.name) &&
-        (task.occurrenceDate === input.localDate ||
-          (task.expiredAt && task.expiredAt.slice(0, 10) === input.localDate) ||
-          (task.completedAt && task.completedAt.slice(0, 10) === input.localDate))
-    );
-
-    const occurrences: QualifyingOccurrence[] = dayTasks.map((task) => ({
+  localDate: string;
+  onRecess?: boolean;
+}): StreakDayReport['dayClass'] {
+  const { member, localDate } = input;
+  const dayTasks = input.tasks.filter(
+    (task) =>
+      taskMatchesAssignee(task, member.name) &&
+      (task.occurrenceDate === localDate ||
+        (!task.occurrenceDate &&
+          ((task.expiredAt && task.expiredAt.slice(0, 10) === localDate) ||
+            (task.completedAt && task.completedAt.slice(0, 10) === localDate))))
+  );
+  return classifyDay({
+    onRecess: input.onRecess,
+    occurrences: dayTasks.map((task) => ({
       status: occurrenceStatus(task),
       frequency: task.repeat,
       repeat: task.repeat,
       tracking: task.tracking,
       category: task.category,
-      onRecess: recess.has(member.name),
-    }));
+      onRecess: input.onRecess,
+    })),
+  });
+}
 
-    // Drop non-qualifying (hygiene B / weekly) before classify — classifyDay also filters.
-    void countsTowardDailyStreak;
-
-    const dayClass = classifyDay({
-      onRecess: recess.has(member.name),
-      occurrences,
+/**
+ * The finished days to send for a member: from the day after their streak was last checked
+ * up to yesterday (at most 14). A member never checked before sends only yesterday, so the
+ * first run never replays old history over the streak they already have.
+ */
+export function streakDaysToClose(input: {
+  member: HouseholdMember;
+  tasks: HouseholdTask[];
+  yesterday: string;
+  isOnRecess?: (localDate: string) => boolean;
+}): StreakDayReport[] {
+  const checked = input.member.streakState?.checkedThrough ?? null;
+  if (checked && checked >= input.yesterday) return [];
+  const earliest = addLocalDays(input.yesterday, -13);
+  let day = checked ? addLocalDays(checked, 1) : input.yesterday;
+  if (day < earliest) day = earliest;
+  const days: StreakDayReport[] = [];
+  while (day <= input.yesterday) {
+    days.push({
+      day,
+      dayClass: classifyMemberDay({
+        member: input.member,
+        tasks: input.tasks,
+        localDate: day,
+        onRecess: input.isOnRecess?.(day),
+      }),
     });
-
-    const gross = weekToDateGrossXp(input.tasks, member.name, input.localDate);
-    const streak = applyMemberDayClass(member.id, dayClass, input.localDate, gross);
-    ensureMemberStreak(member.id);
-
-    results.push({
-      memberId: member.id,
-      dayClass,
-      streak: streak.current,
-      pendingRescue: Boolean(streak.pendingRescue),
-    });
+    day = addLocalDays(day, 1);
   }
-
-  return results;
+  return days;
 }

@@ -32,6 +32,11 @@ export type HouseholdMember = {
   weekXp?: number;
   /** Consecutive-day streak for Rankings. */
   streak?: number;
+  /**
+   * The streak's full state (best ever, last counted day, Rescue). Kept on the server so every
+   * phone agrees; see lib/streaks/natural-streak.ts. `streak` mirrors `streakState.streak`.
+   */
+  streakState?: import('@/lib/streaks/natural-streak').StreakState;
   loadShare: number;
   /** Personal accent look — follows the member when switching personas. */
   accentThemeId?: string;

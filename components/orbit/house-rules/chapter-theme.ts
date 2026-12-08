@@ -97,7 +97,14 @@ export function chapterStat(
     case 'streaks':
       return {
         value: String(constants.streak.consecutiveMissesToEnd),
-        caption: kid ? 'misses in a row end it' : 'misses in a row end a streak',
+        caption:
+          constants.streak.consecutiveMissesToEnd === 1
+            ? kid
+              ? 'miss ends it · 1 Rescue a month'
+              : 'missed day ends a streak · 1 Rescue a month'
+            : kid
+              ? 'misses in a row end it'
+              : 'misses in a row end a streak',
       };
     case 'crowns':
       return { value: 'Weekly', caption: kid ? 'most points wins the crown' : 'crown for the week’s top XP' };

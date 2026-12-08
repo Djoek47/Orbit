@@ -6,13 +6,13 @@ import { liveStreakDotsModel } from '@/lib/streaks/live-streak-dots';
 
 /** Streak window dots from constants.streak — live when `liveStreakDays` is set. */
 export function StreakDots({ constants, palette, voice, liveStreakDays }: VisualWidgetProps) {
-  const total =
-    voice === 'sidekick' ? constants.streak.consecutiveMissesToEnd : constants.streak.rollingWindowDays;
+  // A week of dots: live, the streak's last seven days; in the chapter, a week with one miss.
+  const total = constants.streak.rollingWindowDays;
 
   if (typeof liveStreakDays === 'number') {
     const live = liveStreakDotsModel({
       streakDays: liveStreakDays,
-      consecutiveMissesToEnd: voice === 'sidekick' ? total : Math.min(total, constants.streak.missesInWindowToEnd),
+      consecutiveMissesToEnd: total,
     });
     return (
       <View
@@ -52,10 +52,7 @@ export function StreakDots({ constants, palette, voice, liveStreakDays }: Visual
   }
 
   // Chapter / educational: static cliff diagram (not a live counter).
-  const filled =
-    voice === 'sidekick'
-      ? Math.max(0, constants.streak.consecutiveMissesToEnd - 1)
-      : Math.max(0, constants.streak.missesInWindowToEnd - 1);
+  const filled = Math.max(0, constants.streak.consecutiveMissesToEnd);
 
   return (
     <View

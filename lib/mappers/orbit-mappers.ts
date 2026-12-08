@@ -39,6 +39,12 @@ export function mapMemberRow(row: {
   xp: number;
   week_xp?: number | null;
   streak?: number | null;
+  best_streak?: number | null;
+  streak_last_day?: string | null;
+  streak_checked_through?: string | null;
+  streak_rescue_pending?: string | null;
+  streak_rescue_month?: string | null;
+  streak_ended_on?: string | null;
   load_share: number;
   shared_with_member_ids?: string[] | null;
   profile_invite_code?: string | null;
@@ -68,6 +74,15 @@ export function mapMemberRow(row: {
     xp: row.xp,
     weekXp: row.week_xp ?? 0,
     streak: row.streak ?? 0,
+    streakState: {
+      streak: row.streak ?? 0,
+      best: Math.max(row.best_streak ?? 0, row.streak ?? 0),
+      lastDay: row.streak_last_day ?? null,
+      checkedThrough: row.streak_checked_through ?? null,
+      rescuePending: row.streak_rescue_pending ?? null,
+      rescueMonth: row.streak_rescue_month ?? null,
+      endedOn: row.streak_ended_on ?? null,
+    },
     loadShare: row.load_share,
     sharedWithMemberIds:
       row.role === 'shared-device'

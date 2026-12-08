@@ -210,6 +210,7 @@ import {
 } from '@/lib/rewards/reward-model';
 import { normalizeRewardSettings } from '@/lib/rewards/reward-mode';
 import { isOnRecess } from '@/lib/recess/recess-engine';
+import type { StreakState } from '@/lib/streaks/natural-streak';
 import { formatLocalDate } from '@/lib/streaks/local-date';
 import {
   addCalendarDays,
@@ -3665,20 +3666,12 @@ export function OrbitProvider({ children }: PropsWithChildren) {
       members: current.members.map((member) => {
         if (member.name !== currentTask.assignee) return member;
         if (!isMemberFullyConnected(member)) return member;
-        const streak =
-          !remainingToday && completionDay === todayKey
-            ? Math.max(0, (member.streak ?? 0) - 1)
-            : member.streak ?? 0;
-        if (streak !== (member.streak ?? 0)) {
-          void import('@/lib/streaks/mock-streak-store').then(({ syncChildStreakCurrent }) => {
-            syncChildStreakCurrent(member.id, streak);
-          });
-        }
+        // The streak isn't touched here: if today was counted and a daily job is now undone,
+        // the day is closed as missed tonight and the server takes today's count back.
         return {
           ...member,
           xp: Math.max(0, member.xp - reversed),
           weekXp: Math.max(0, (member.weekXp ?? 0) - reversed),
-          streak,
         };
       }),
     }));
@@ -3865,48 +3858,6 @@ export function OrbitProvider({ children }: PropsWithChildren) {
     const merged = applyHouseholdTaskExpiry([...created, ...nextTasks], live, now);
     const relabeled = refreshStaleDueLabels(merged, now);
 
-    // Wire cliffs / Rescue — only for days not yet classified on this device.
-    // First mount seeds the in-memory engine from persisted personal streaks and
-    // records yesterday as caught up (no 7-day rebuild from empty → wipe).
-    const { applyRolloverStreaksForDay } = await import('@/lib/streaks/apply-rollover-streaks');
-    const {
-      loadStreakCatchUpCursor,
-      saveStreakCatchUpCursor,
-      pendingCatchUpDays,
-    } = await import('@/lib/streaks/rollover-catchup-cursor');
-    const { syncMemberStreakCurrent } = await import('@/lib/streaks/mock-streak-store');
-    const yesterdayKey = addCalendarDays(todayKey, -1);
-    const streakByMember = new Map<string, number>();
-    if (live.id) {
-      for (const member of live.members) {
-        if (member.status !== 'active' || member.role === 'shared-device') continue;
-        syncMemberStreakCurrent(member.id, Math.max(0, member.streak ?? 0));
-      }
-      const cursor = await loadStreakCatchUpCursor(live.id);
-      const daysToClassify = cursor
-        ? pendingCatchUpDays(cursor, yesterdayKey)
-        : [];
-      if (!cursor) {
-        await saveStreakCatchUpCursor(live.id, yesterdayKey);
-      } else {
-        for (const dayKey of daysToClassify) {
-          const recessNames = new Set(recessSkipAssignees(live, dayKey));
-          const applied = applyRolloverStreaksForDay({
-            localDate: dayKey,
-            members: live.members,
-            tasks: relabeled,
-            recessMemberNames: recessNames,
-          });
-          for (const row of applied) {
-            streakByMember.set(row.memberId, row.streak);
-          }
-        }
-        if (daysToClassify.length > 0) {
-          await saveStreakCatchUpCursor(live.id, yesterdayKey);
-        }
-      }
-    }
-
     const profileAuth = await usesProfileCodeAuth().catch(() => null);
 
     if (!profileAuth) {
@@ -3933,15 +3884,34 @@ export function OrbitProvider({ children }: PropsWithChildren) {
           });
         }
       }
-      for (const [memberId, streak] of streakByMember) {
-        if (!live.id) break;
-        const prev = live.members.find((m) => m.id === memberId);
-        if (!prev || (prev.streak ?? 0) === streak) continue;
-        await taskRepository
-          .updateMemberStreak({ householdId: live.id, memberId, streak })
-          .catch((error) => {
-            console.warn('runOccurrenceCatchUp streak', memberId, error);
-          });
+    }
+
+    // Streaks: close the days since each member was last checked (natural streak, server
+    // rules — lib/streaks/natural-streak.ts). Every phone may send the same days; the server
+    // ignores days it already checked.
+    const yesterdayKey = addCalendarDays(todayKey, -1);
+    const streakByMember = new Map<string, StreakState>();
+    if (live.id && !profileAuth) {
+      const { streakDaysToClose } = await import('@/lib/streaks/apply-rollover-streaks');
+      const { closeStreakDays, emptyStreakState } = await import('@/lib/streaks/natural-streak');
+      for (const member of live.members) {
+        if (member.status !== 'active' || member.role === 'shared-device') continue;
+        const days = streakDaysToClose({
+          member,
+          tasks: relabeled,
+          yesterday: yesterdayKey,
+          isOnRecess: (day) => recessSkipAssignees(live, day).includes(member.name),
+        });
+        if (!days.length) continue;
+        try {
+          const state =
+            dataMode === 'mock'
+              ? closeStreakDays(member.streakState ?? emptyStreakState(member.streak ?? 0), days)
+              : await taskRepository.syncMemberStreak({ memberId: member.id, days, today: null });
+          if (state) streakByMember.set(member.id, state);
+        } catch (error) {
+          console.warn('runOccurrenceCatchUp streak', member.id, error);
+        }
       }
     }
 
@@ -3949,8 +3919,8 @@ export function OrbitProvider({ children }: PropsWithChildren) {
       ...current,
       tasks: relabeled,
       members: current.members.map((member) => {
-        const nextStreak = streakByMember.get(member.id);
-        return nextStreak == null ? member : { ...member, streak: nextStreak };
+        const state = streakByMember.get(member.id);
+        return state ? { ...member, streak: state.streak, streakState: state } : member;
       }),
     }));
   };
@@ -4558,37 +4528,27 @@ export function OrbitProvider({ children }: PropsWithChildren) {
     if (mineToday.length === 0 || mineToday.some((task) => task.status !== 'Completed')) {
       return null;
     }
-    const { awardDailyStreakIfNeeded } = await import('@/lib/streaks/daily-streak');
-    const result = await awardDailyStreakIfNeeded({
-      householdId: household.id,
-      memberId: currentMember.id,
-      currentStreak: currentMember.streak ?? 0,
-      timeZone: household.timezone,
-    });
-    if (!result.awarded) return null;
+    const today = formatLocalDate(new Date(), household.timezone);
+    const before = currentMember.streakState;
+    if (before?.lastDay === today) return null;
+    const { countStreakToday, emptyStreakState } = await import('@/lib/streaks/natural-streak');
+    const state =
+      dataMode === 'mock'
+        ? countStreakToday(before ?? emptyStreakState(currentMember.streak ?? 0), today)
+        : await taskRepository.syncMemberStreak({ memberId: currentMember.id, days: [], today });
+    if (!state) return null;
+    const result = { streak: state.streak };
     setHousehold((current) => {
       const next = {
         ...current,
         members: current.members.map((member) =>
-          member.id === currentMember.id ? { ...member, streak: result.streak } : member
+          member.id === currentMember.id ? { ...member, streak: state.streak, streakState: state } : member
         ),
       };
       if (dataMode === 'mock') {
         void persistMockHouseholdSnapshot(next);
       }
       return next;
-    });
-    await taskRepository.updateMemberStreak({
-      householdId: household.id,
-      memberId: currentMember.id,
-      streak: result.streak,
-    });
-    const { ensureMemberStreak, setMemberStreak } = await import('@/lib/streaks/mock-streak-store');
-    const engine = ensureMemberStreak(currentMember.id);
-    setMemberStreak({
-      ...engine,
-      current: result.streak,
-      longest: Math.max(engine.longest, result.streak),
     });
     await trackAnalytics('streak.daily_awarded', { streak: result.streak }, analyticsContext);
     return result.streak;
@@ -4600,14 +4560,25 @@ export function OrbitProvider({ children }: PropsWithChildren) {
    */
   const redeemStreak = async () => {
     if (!currentMember || !household.id) return false;
-    const { acceptMemberRescue } = await import('@/lib/streaks/mock-streak-store');
-    const { streak: restored, accrual } = acceptMemberRescue(currentMember.id, true);
-    if (!accrual) return false;
+    const { emptyStreakState, useStreakRescue } = await import('@/lib/streaks/natural-streak');
+    let used = false;
+    let state: StreakState | null = null;
+    if (dataMode === 'mock') {
+      const r = useStreakRescue(currentMember.streakState ?? emptyStreakState(currentMember.streak ?? 0));
+      used = r.used;
+      state = r.state;
+    } else {
+      const r = await taskRepository.useMemberStreakRescue(currentMember.id);
+      used = r.used;
+      state = r.state;
+    }
+    if (!used || !state) return false;
+    const saved = state;
     setHousehold((current) => {
       const next = {
         ...current,
         members: current.members.map((member) =>
-          member.id === currentMember.id ? { ...member, streak: restored.current } : member
+          member.id === currentMember.id ? { ...member, streak: saved.streak, streakState: saved } : member
         ),
       };
       if (dataMode === 'mock') {
@@ -4615,14 +4586,9 @@ export function OrbitProvider({ children }: PropsWithChildren) {
       }
       return next;
     });
-    await taskRepository.updateMemberStreak({
-      householdId: household.id,
-      memberId: currentMember.id,
-      streak: restored.current,
-    });
     await trackAnalytics(
       'streak.redeemed',
-      { memberId: currentMember.id, streak: restored.current },
+      { memberId: currentMember.id, streak: saved.streak },
       analyticsContext
     );
     return true;

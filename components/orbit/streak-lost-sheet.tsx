@@ -29,10 +29,12 @@ type Props = {
   visible: boolean;
   streakDays: number;
   reason?: string | null;
+  /** Show `streakDays` as the member's best streak ever (the streak itself is over). */
+  showsBest?: boolean;
   onDismiss: () => void;
 };
 
-export function StreakLostSheet({ visible, streakDays, reason, onDismiss }: Props) {
+export function StreakLostSheet({ visible, streakDays, reason, showsBest = false, onDismiss }: Props) {
   const { c } = useOrbitColors();
   const bob = useSharedValue(0);
   const days = Math.max(1, streakDays);
@@ -55,7 +57,11 @@ export function StreakLostSheet({ visible, streakDays, reason, onDismiss }: Prop
   }));
 
   const blurb =
-    reason === 'rolling' ? 'Too many quiet days.' : 'Rescue wasn’t open this time.';
+    reason === 'missed'
+      ? 'A day was missed, so the streak starts over.'
+      : reason === 'rolling'
+        ? 'Too many quiet days.'
+        : 'Rescue wasn’t open this time.';
 
   return (
     <BottomSheet visible={visible} onDismiss={onDismiss} heightRatio={0.38}>
@@ -67,10 +73,16 @@ export function StreakLostSheet({ visible, streakDays, reason, onDismiss }: Prop
             end={{ x: 1, y: 1 }}
             style={[styles.hero, { borderColor: `${TONE}66` }]}>
             <View style={styles.copy}>
-              <Text style={[styles.eyebrow, { color: TONE }]}>Streak</Text>
+              <Text style={[styles.eyebrow, { color: TONE }]}>{showsBest ? 'Streak ended' : 'Streak'}</Text>
               <Text style={[styles.days, { color: c.text }]}>{days}</Text>
               <Text style={[styles.caption, { color: TONE }]}>
-                {days === 1 ? 'day · ended' : 'days · ended'}
+                {showsBest
+                  ? days === 1
+                    ? 'day · your best'
+                    : 'days · your best'
+                  : days === 1
+                    ? 'day · ended'
+                    : 'days · ended'}
               </Text>
             </View>
             <Animated.View style={[styles.mojiWrap, { backgroundColor: `${TONE}2E` }, bobStyle]}>

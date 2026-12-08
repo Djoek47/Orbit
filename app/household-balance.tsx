@@ -46,6 +46,7 @@ type SheetDetail = {
 export default function HouseholdBalanceScreen() {
   const insets = useSafeAreaInsets();
   const { accentTheme, household, metrics, currentMember, permissions, orbitPalette } = useOrbit();
+  const bestStreak = Math.max(currentMember?.streakState?.best ?? 0, currentMember?.streak ?? 0);
   const [sheetDetail, setSheetDetail] = useState<SheetDetail | null>(null);
 
   const sharedKidMode =
@@ -358,7 +359,7 @@ export default function HouseholdBalanceScreen() {
                   <View style={styles.heroStreakRow}>
                     <MaterialIcons name="local-fire-department" size={14} color={item.color} />
                     <Text style={[typography.caption2, { color: orbitPalette.textSubtle }]}>
-                      Same as Today
+                      {bestStreak > 0 ? `Best ever ${bestStreak}d` : 'Same as Today'}
                     </Text>
                   </View>
                 )}

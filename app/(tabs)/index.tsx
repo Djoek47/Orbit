@@ -275,36 +275,34 @@ export default function HomeScreen() {
     streakEndedAt: string;
   } | null>(null);
 
+  // Streak prompts come from the member's streak on the server (natural streak): a missed
+  // day with this month's Rescue still unused offers the Rescue; an ended streak shows once.
+  const streakState = currentMember?.streakState ?? null;
   useEffect(() => {
-    if (!currentMember) return;
+    if (!currentMember || !streakState) return;
     let cancelled = false;
     void (async () => {
-      const [{ getMemberStreak }, { hasAcknowledgedStreakLost }] = await Promise.all([
-        import('@/lib/streaks/mock-streak-store'),
+      const [{ hasAcknowledgedStreakLost }, { rescueAvailableFor }] = await Promise.all([
         import('@/lib/streaks/streak-lost-ack'),
+        import('@/lib/streaks/natural-streak'),
       ]);
       if (cancelled) return;
-      const streak = getMemberStreak(currentMember.id);
-      if (streak?.pendingRescue) {
-        setRescueOffer({
-          streakDays: streak.current,
-          estimatedXpCost: streak.pendingRescue.estimatedXpCost,
-          freeEligible: streak.pendingRescue.freeEligible,
-        });
+      if (streakState.rescuePending && rescueAvailableFor(streakState, streakState.rescuePending)) {
+        setRescueOffer({ streakDays: streakState.streak, estimatedXpCost: 0, freeEligible: true });
         setRescueVisible(true);
         setStreakLostVisible(false);
         return;
       }
-      if (streak?.streakEndedAt && streak.current === 0 && !streak.pendingRescue) {
-        const seen = await hasAcknowledgedStreakLost(currentMember.id, streak.streakEndedAt);
+      if (streakState.endedOn && streakState.streak === 0) {
+        const seen = await hasAcknowledgedStreakLost(currentMember.id, streakState.endedOn);
         if (cancelled || seen) {
           setStreakLostVisible(false);
           return;
         }
         setStreakLost({
-          streakDays: Math.max(streak.longest ?? 0, 1),
-          reason: streak.streakEndedReason ?? null,
-          streakEndedAt: streak.streakEndedAt,
+          streakDays: Math.max(streakState.best, 1),
+          reason: 'missed',
+          streakEndedAt: streakState.endedOn,
         });
         setStreakLostVisible(true);
         return;
@@ -314,7 +312,14 @@ export default function HomeScreen() {
     return () => {
       cancelled = true;
     };
-  }, [currentMember?.id, personalStreak]);
+  }, [
+    currentMember?.id,
+    streakState?.rescuePending,
+    streakState?.endedOn,
+    streakState?.streak,
+    streakState?.best,
+    streakState?.rescueMonth,
+  ]);
 
 
   const screenPad = useScreenPad();
@@ -582,7 +587,11 @@ export default function HomeScreen() {
                 </>
               ) : null}
               <PersonalStat
-                label="Streak"
+                label={
+                  (currentMember?.streakState?.best ?? 0) > personalStreak
+                    ? `Streak · best ${currentMember?.streakState?.best}d`
+                    : 'Streak'
+                }
                 value={`${personalStreak}d`}
                 accent={accentTheme.primary}
                 glassBg={glass(0.05)}
@@ -761,12 +770,10 @@ export default function HomeScreen() {
           });
         }}
         onDecline={() => {
-          if (!currentMember) return;
-          void import('@/lib/streaks/mock-streak-store').then(({ declineMemberRescue }) => {
-            declineMemberRescue(currentMember.id);
-            setRescueVisible(false);
-            setRescueOffer(null);
-          });
+          // Not using it now: the offer stays open until the end of tomorrow, then the
+          // streak ends on its own.
+          setRescueVisible(false);
+          setRescueOffer(null);
         }}
         onDismiss={() => setRescueVisible(false)}
       />
@@ -803,6 +810,7 @@ export default function HomeScreen() {
         visible={streakLostVisible}
         streakDays={streakLost?.streakDays ?? 0}
         reason={streakLost?.reason}
+        showsBest
         onDismiss={() => {
           const memberId = currentMember?.id;
           const endedAt = streakLost?.streakEndedAt;

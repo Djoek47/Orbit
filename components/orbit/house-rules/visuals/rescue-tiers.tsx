@@ -3,17 +3,14 @@ import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from '@/components/orbit/app-text';
 import type { VisualWidgetProps } from '@/components/orbit/house-rules/visuals/types';
 
-/** Three tiles from constants.streakRescue. */
-export function RescueTiers({ constants, palette, voice }: VisualWidgetProps) {
-  const r = constants.streakRescue;
-  const one = `${Math.round(r.afterOneMiss * 100)}%`;
-  const two = `${Math.round(r.afterTwoConsecutive * 100)}%`;
-
+/** The Rescue in three tiles: the miss, one free Rescue a month, the end. */
+export function RescueTiers({ palette, voice }: VisualWidgetProps) {
+  // Natural streak: one free Rescue a month, open until the end of the day after the miss.
   if (voice === 'sidekick') {
     const tiles = [
-      { key: '1', label: `1 day late · ${one}` },
-      { key: '2', label: `2 days late · ${two}` },
-      { key: '3', label: '3 days late · gone' },
+      { key: '1', label: 'Missed a day' },
+      { key: '2', label: '1 free Rescue a month' },
+      { key: '3', label: 'Not used by tomorrow night · gone' },
     ];
     return (
       <View style={styles.pills} accessible={false} importantForAccessibility="no-hide-descendants">
@@ -27,9 +24,9 @@ export function RescueTiers({ constants, palette, voice }: VisualWidgetProps) {
   }
 
   const tiles = [
-    { key: '1', value: one, cap: 'after one\nmissed day', gone: false },
-    { key: '2', value: two, cap: 'after two\nin a row', gone: false },
-    { key: '3', value: 'Lost', cap: 'after three\nin a row', gone: true },
+    { key: '1', value: 'Miss', cap: 'a day of\ndaily jobs', gone: false },
+    { key: '2', value: '1', cap: 'free Rescue\na month', gone: false },
+    { key: '3', value: 'Lost', cap: 'if not used by\nthe next night', gone: true },
   ];
 
   return (

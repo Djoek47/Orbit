@@ -39,9 +39,9 @@
       "monthly"
     ],
     "streak": {
-      "consecutiveMissesToEnd": 3,
+      "consecutiveMissesToEnd": 1,
       "rollingWindowDays": 7,
-      "missesInWindowToEnd": 3,
+      "missesInWindowToEnd": 1,
       "qualifyingCadences": [
         "daily",
         "weekdays"
@@ -123,8 +123,8 @@
     "xpRamp": "Six ascending bars from constants.xpValues.",
     "dayTimeline": "Single rail, three markers from constants.deadlines.daily and constants.expiryTime.",
     "lateCreditTable": "Two-column table from constants.lateCredit.",
-    "streakDots": "Seven dots, first two filled, from constants.streak.",
-    "rescueTiers": "Three tiles from constants.streakRescue.",
+    "streakDots": "Seven dots, one missed, from constants.streak.",
+    "rescueTiers": "Three tiles: the miss, the monthly Rescue, the end.",
     "podium": "Three bars, 2nd / 1st / 3rd.",
     "modelList": "Five rows from constants.rewardModels, household's active model highlighted.",
     "gateSteps": "Two-step gate diagram for Hold & Request.",
@@ -487,11 +487,11 @@
       "visual": "streakDots",
       "editable": false,
       "admin": {
-        "headline": "Three misses and it's over",
-        "clause": "A streak ends after three misses in a row, or three misses inside any rolling seven days."
+        "headline": "Miss a day and it's over",
+        "clause": "Miss a day of your daily jobs and the streak ends. You start again from one, and your best streak is kept as a record."
       },
       "sidekick": {
-        "headline": "Three misses ends it",
+        "headline": "One miss ends it",
         "body": "Three days in a row, or three days inside one week — either one breaks it."
       },
       "chapterId": "streaks"
@@ -505,11 +505,11 @@
       "editable": false,
       "admin": {
         "headline": "What a save costs",
-        "clause": "Streak Rescue costs 10% of that week's XP after one missed day, and 20% after two in a row. A third consecutive miss ends the streak for good. Decline the rescue and the XP stays, the streak goes."
+        "clause": "Streak Rescue: one free Rescue per member per month. It must be used by the end of the day after the miss; otherwise the streak ends. No XP is taken."
       },
       "sidekick": {
         "headline": "You can buy a day back",
-        "body": "One missed day costs 10% of the week's points. Two costs 20%. After a third, the streak is gone for good."
+        "body": "Missed a day? You get one free Rescue a month. Use it by the end of the next day and the streak keeps going."
       },
       "chapterId": "streaks"
     },

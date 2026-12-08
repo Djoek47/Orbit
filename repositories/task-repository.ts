@@ -15,6 +15,23 @@ import {
 import { isTaskLate } from '@/lib/tasks/xp';
 import { createLocalId, getConfiguredSupabase, isMockMode, isPersistedHouseholdId, mapDbError } from '@/repositories/repository-utils';
 import type { CreateTaskInput, HouseholdTask } from '@/types/orbit';
+import type { StreakDayReport, StreakState } from '@/lib/streaks/natural-streak';
+
+function parseStreakState(value: unknown): StreakState | null {
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Record<string, unknown>;
+  const str = (k: string) => (typeof v[k] === 'string' ? (v[k] as string) : null);
+  const num = (k: string) => (typeof v[k] === 'number' ? (v[k] as number) : Number(v[k] ?? 0) || 0);
+  return {
+    streak: num('streak'),
+    best: num('best'),
+    lastDay: str('lastDay'),
+    checkedThrough: str('checkedThrough'),
+    rescuePending: str('rescuePending'),
+    rescueMonth: str('rescueMonth'),
+    endedOn: str('endedOn'),
+  };
+}
 
 let mockTasksState: HouseholdTask[] = clone(mockHousehold.tasks);
 
@@ -542,6 +559,37 @@ export const taskRepository = {
       .eq('id', input.memberId)
       .eq('household_id', input.householdId);
     mapDbError('taskRepository.updateMemberStreak', error);
+  },
+
+  /**
+   * Close finished days and/or count today on the member's streak (server rules, see
+   * lib/streaks/natural-streak.ts). Returns the new state, or null in mock mode (the store runs
+   * the same rules locally there).
+   */
+  async syncMemberStreak(input: {
+    memberId: string;
+    days: StreakDayReport[];
+    today: string | null;
+  }): Promise<StreakState | null> {
+    if (isMockMode()) return null;
+    const supabase = getConfiguredSupabase('taskRepository.syncMemberStreak');
+    const { data, error } = await supabase.rpc('streak_sync', {
+      p_member: input.memberId,
+      p_days: input.days,
+      p_today: input.today,
+    });
+    mapDbError('taskRepository.syncMemberStreak', error);
+    return parseStreakState(data);
+  },
+
+  /** Use this month's Rescue on the member's pending missed day. */
+  async useMemberStreakRescue(memberId: string): Promise<{ used: boolean; state: StreakState | null }> {
+    if (isMockMode()) return { used: false, state: null };
+    const supabase = getConfiguredSupabase('taskRepository.useMemberStreakRescue');
+    const { data, error } = await supabase.rpc('streak_use_rescue', { p_member: memberId });
+    mapDbError('taskRepository.useMemberStreakRescue', error);
+    const row = (data ?? {}) as { used?: boolean; state?: unknown };
+    return { used: Boolean(row.used), state: parseStreakState(row.state) };
   },
 
   /**

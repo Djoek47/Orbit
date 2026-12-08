@@ -59,6 +59,12 @@ export type HouseholdMemberRow = {
   xp: number;
   week_xp: number;
   streak: number;
+  best_streak?: number;
+  streak_last_day?: string | null;
+  streak_checked_through?: string | null;
+  streak_rescue_pending?: string | null;
+  streak_rescue_month?: string | null;
+  streak_ended_on?: string | null;
   load_share: number;
   /** Member ids who use this shared phone/tablet profile. */
   shared_with_member_ids?: string[] | null;
@@ -761,6 +767,14 @@ export type Database = {
       report_push_problem: {
         Args: { p_reason: string; p_platform?: string | null; p_device_id?: string | null; p_app_version?: string | null };
         Returns: undefined;
+      };
+      streak_sync: {
+        Args: { p_member: string; p_days: unknown; p_today: string | null };
+        Returns: unknown;
+      };
+      streak_use_rescue: {
+        Args: { p_member: string };
+        Returns: unknown;
       };
     };
     Enums: Record<string, never>;
