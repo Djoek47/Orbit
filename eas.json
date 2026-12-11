@@ -11,7 +11,8 @@
         "simulator": true
       },
       "env": {
-        "EXPO_PUBLIC_DATA_MODE": "supabase"
+        "EXPO_PUBLIC_DATA_MODE": "supabase",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "326132229699-f709qvadorfo59ibheqrvtni5emrr94r.apps.googleusercontent.com"
       }
     },
     "development-device": {
@@ -21,7 +22,8 @@
         "buildConfiguration": "Debug"
       },
       "env": {
-        "EXPO_PUBLIC_DATA_MODE": "supabase"
+        "EXPO_PUBLIC_DATA_MODE": "supabase",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "326132229699-f709qvadorfo59ibheqrvtni5emrr94r.apps.googleusercontent.com"
       }
     },
     "preview": {
@@ -31,7 +33,8 @@
         "simulator": false
       },
       "env": {
-        "EXPO_PUBLIC_DATA_MODE": "supabase"
+        "EXPO_PUBLIC_DATA_MODE": "supabase",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "326132229699-f709qvadorfo59ibheqrvtni5emrr94r.apps.googleusercontent.com"
       }
     },
     "testflight": {
@@ -62,7 +65,8 @@
         "EXPO_PUBLIC_DATA_MODE": "supabase",
         "EXPO_PUBLIC_POPPINS_AI": "openai",
         "EXPO_PUBLIC_POPPINS_REALTIME": "1",
-        "EXPO_PUBLIC_POPPINS_VOICE_WEBRTC": "1"
+        "EXPO_PUBLIC_POPPINS_VOICE_WEBRTC": "1",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "326132229699-f709qvadorfo59ibheqrvtni5emrr94r.apps.googleusercontent.com"
       },
       "android": {
         "buildType": "app-bundle"
@@ -75,7 +79,8 @@
         "EXPO_PUBLIC_DATA_MODE": "supabase",
         "EXPO_PUBLIC_POPPINS_AI": "openai",
         "EXPO_PUBLIC_POPPINS_REALTIME": "1",
-        "EXPO_PUBLIC_POPPINS_VOICE_WEBRTC": "1"
+        "EXPO_PUBLIC_POPPINS_VOICE_WEBRTC": "1",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "326132229699-f709qvadorfo59ibheqrvtni5emrr94r.apps.googleusercontent.com"
       },
       "android": {
         "buildType": "apk"
@@ -93,7 +98,7 @@
         "ascAppId": "6796850110"
       },
       "android": {
-          "track": "internal",
+        "track": "internal",
         "releaseStatus": "draft"
       }
     }
