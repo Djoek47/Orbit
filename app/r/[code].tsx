@@ -10,12 +10,12 @@ import { useOrbit } from '@/store/orbit-store';
  * choremaxx://r/<code>. The code is kept and credited to the household once there is one.
  */
 export default function PromoLinkScreen() {
-  const { code } = useLocalSearchParams<{ code: string }>();
+  const { code, k } = useLocalSearchParams<{ code: string; k?: string }>();
   const { isLoading, isSignedIn, hasHousehold } = useOrbit();
 
   useEffect(() => {
-    if (code) void stashPromoCode(String(code));
-  }, [code]);
+    if (code) void stashPromoCode(String(code), k ? String(k) : null);
+  }, [code, k]);
 
   if (isLoading) {
     return (
