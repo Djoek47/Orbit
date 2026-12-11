@@ -390,6 +390,8 @@ export const authRepository = {
   },
 
   async signOut(): Promise<void> {
+    // So the next Google sign-in shows the account picker again (no-op off Android).
+    void import('@/lib/auth/google-auth').then((m) => m.signOutOfGoogle()).catch(() => undefined);
     if (isMockMode()) {
       try {
         const { teardownAllPoppinsVoice } = await import('@/lib/voice/poppins-voice-session');

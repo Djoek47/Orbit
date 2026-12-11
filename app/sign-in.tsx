@@ -15,6 +15,8 @@ import {
   type AuthIssue,
 } from '@/lib/auth/auth-errors';
 import { isAppleAuthAvailable, signInWithApple } from '@/lib/auth/apple-auth';
+import { isGoogleAuthAvailable, signInWithGoogle } from '@/lib/auth/google-auth';
+import { GoogleButton } from '@/components/orbit/google-button';
 import { goToFreshLogin } from '@/lib/navigation/fresh-login';
 import { cancelSignedOutRestart } from '@/lib/navigation/session-restart';
 import { useOrbitColors } from '@/lib/theme/use-orbit-colors';
@@ -85,15 +87,15 @@ export default function SignInScreen() {
     }
   };
 
-  const handleApple = async () => {
+  const handleApple = async (provider: 'apple' | 'google' = 'apple') => {
     try {
       cancelSignedOutRestart();
       setIssue(null);
-      const session = await signInWithApple();
+      const session = provider === 'google' ? await signInWithGoogle() : await signInWithApple();
       if (hydrateFromSession) {
         await hydrateFromSession(session);
       } else {
-        await signIn({ email: session.user.email, password: 'apple' });
+        await signIn({ email: session.user.email, password: provider });
       }
       setShowSuccess(true);
     } catch (err) {
@@ -155,6 +157,17 @@ export default function SignInScreen() {
           {busy ? 'Signing in…' : 'Sign in'}
         </OrbitButton>
 
+        {isGoogleAuthAvailable() ? (
+          <>
+            <View style={styles.dividerRow}>
+              <View style={[styles.divider, { backgroundColor: orbitPalette.border }]} />
+              <Text style={[styles.dividerText, { color: c.textSubtle }]}>or</Text>
+              <View style={[styles.divider, { backgroundColor: orbitPalette.border }]} />
+            </View>
+            <GoogleButton label="Sign in with Google" disabled={busy || showSuccess} onPress={() => void handleApple('google')} />
+          </>
+        ) : null}
+
         {appleAvailable && Platform.OS === 'ios' ? (
           <>
             <View style={styles.dividerRow}>
@@ -167,7 +180,7 @@ export default function SignInScreen() {
               buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
               cornerRadius={16}
               style={styles.appleButton}
-              onPress={() => void handleApple()}
+              onPress={() => void handleApple('apple')}
             />
           </>
         ) : null}

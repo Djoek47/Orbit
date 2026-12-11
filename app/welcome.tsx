@@ -75,6 +75,8 @@ import {
 } from '@/lib/rewards/reward-packages';
 import { type RewardMode, REWARD_MODE_COPY, REWARD_MODE_EXAMPLES } from '@/lib/rewards/reward-mode';
 import { isAppleAuthAvailable, signInWithApple } from '@/lib/auth/apple-auth';
+import { isGoogleAuthAvailable, signInWithGoogle } from '@/lib/auth/google-auth';
+import { GoogleButton } from '@/components/orbit/google-button';
 import { AuthErrorBanner } from '@/components/orbit/auth-error-banner';
 import {
   authIssue,
@@ -741,14 +743,14 @@ export default function WelcomeOnboardingScreen() {
     }
   };
 
-  const handleAppleContinue = async () => {
+  const handleAppleContinue = async (provider: 'apple' | 'google' = 'apple') => {
     cancelSignedOutRestart();
     setBusy(true);
     setError('');
     setAccountIssue(null);
     try {
       await persistPrefs();
-      const session = await signInWithApple();
+      const session = provider === 'google' ? await signInWithGoogle() : await signInWithApple();
       const hydrated = await hydrateFromSession(session);
       const appleComplete = isProfileNameComplete(session.user.name, session.user.email);
       if (appleComplete) {
@@ -1387,6 +1389,26 @@ export default function WelcomeOnboardingScreen() {
               <Text style={[typography.footnote, styles.mb, { color: orbitPalette.textMuted }]}>
                 One admin account for your household and confirm via email.
               </Text>
+              {isGoogleAuthAvailable() ? (
+                <>
+                  <GoogleButton
+                    label="Continue with Google"
+                    disabled={busy}
+                    onPress={() => void handleAppleContinue('google')}
+                  />
+                  <View style={styles.dividerRow}>
+                    <View
+                      style={[styles.divider, { backgroundColor: orbitPalette.border }]}
+                    />
+                    <Text style={[styles.dividerText, { color: orbitPalette.textSubtle }]}>
+                      or use email
+                    </Text>
+                    <View
+                      style={[styles.divider, { backgroundColor: orbitPalette.border }]}
+                    />
+                  </View>
+                </>
+              ) : null}
               {appleAvailable && Platform.OS === 'ios' ? (
                 <>
                   <AppleAuthentication.AppleAuthenticationButton
@@ -1394,7 +1416,7 @@ export default function WelcomeOnboardingScreen() {
                     buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
                     cornerRadius={16}
                     style={styles.appleButton}
-                    onPress={() => void handleAppleContinue()}
+                    onPress={() => void handleAppleContinue('apple')}
                   />
                   <View style={styles.dividerRow}>
                     <View

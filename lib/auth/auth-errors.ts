@@ -13,6 +13,7 @@ export type AuthIssueCode =
   | 'missing_fields'
   | 'apple_unavailable'
   | 'apple_canceled'
+  | 'google_unavailable'
   | 'network'
   | 'generic';
 
@@ -131,6 +132,12 @@ export const AUTH_ISSUES: Record<AuthIssueCode, AuthIssue> = {
     code: 'apple_unavailable',
     title: 'Apple Sign-In unavailable',
     message: 'Use email and password for now, or try Apple Sign-In again later.',
+    actions: [{ label: 'Get Started', href: '/welcome' }],
+  },
+  google_unavailable: {
+    code: 'google_unavailable',
+    title: 'Google Sign-In unavailable',
+    message: 'Use email and password for now, or try Google Sign-In again later.',
     actions: [{ label: 'Get Started', href: '/welcome' }],
   },
   apple_canceled: {
