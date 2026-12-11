@@ -31,7 +31,7 @@ SHOTS = [
     # The admin's five phrases (Nov 1 brief), in his order, word for word. No sublines.
     ("01-game", "home.png", "MAKE CHORES\nTHE GAME OF\nTHE HOUSE", "", (232, 120, 70)),
     ("02-work", "sk-activity.png", "SEE WHO\u2019S\nACTUALLY DOING\nTHE WORK", "", (240, 190, 70)),
-    ("03-switch", "sk-switch.png", "SWITCH KIDS\nINSTANTLY ON A\nSHARED DEVICE", "", (110, 200, 170)),
+    ("03-switch", "sk-switch.png", "SWITCH BETWEEN\nKIDS ON ONE\nSHARED DEVICE", "", (110, 200, 170)),
     ("04-follows", "sk-rules.png", "SET THEM ONCE.\nTHE HOUSE\nFOLLOWS.", "", (70, 200, 150)),
     ("05-theirs", "tasks.png", "EVERY ONE\nKNOWS EXACTLY\nWHAT\u2019S THEIRS", "", (232, 120, 70)),
     # Slides 6-8: headlines from the 1.1 set, no sublines (like 1-5).

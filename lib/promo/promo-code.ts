@@ -5,6 +5,7 @@
  * credited on the server. Nothing here decides money.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 
 import { isPersistedHouseholdId } from '@/lib/household/persisted-household-id';
 import { getConfiguredSupabase, isMockMode } from '@/repositories/repository-utils';
@@ -47,7 +48,7 @@ export type PromoClaimResult =
   | { ok: true; name: string | null }
   | { ok: false; reason: 'unknown_code' | 'already_set' | 'invalid' | 'error'; name?: string | null };
 
-export type PromoSource = 'code' | 'link' | 'paste' | 'picker';
+export type PromoSource = 'code' | 'link' | 'paste' | 'picker' | 'install_referrer';
 
 export async function claimPromoCode(
   householdId: string,
@@ -83,5 +84,46 @@ export async function claimPendingPromoCode(householdId: string | null | undefin
   // Network or server trouble: keep it for next launch. Any answer from the server: done.
   if (result && (result.ok || result.reason !== 'error')) {
     await AsyncStorage.removeItem(PENDING_KEY).catch(() => undefined);
+  }
+}
+
+const INSTALL_MATCH_KEY = 'orbit.promoInstallMatched.';
+
+/**
+ * First launch after installing from a promoter link, with nothing for the user to do:
+ *  - Android: the Play Store hands over the link's referrer (promo=<code>&k=<click>), exact.
+ *  - iPhone: the server matches this launch to a promoter link opened from the same network in
+ *    the last 72 hours (rpc promo_match_install).
+ * Runs once per household; later calls do nothing.
+ */
+export async function matchPromoInstall(householdId: string | null | undefined) {
+  if (!householdId || !isPersistedHouseholdId(householdId) || isMockMode()) return;
+  const key = INSTALL_MATCH_KEY + householdId;
+  if ((await AsyncStorage.getItem(key).catch(() => null)) === '1') return;
+  if (await peekPendingPromo()) return; // a link opened in the app is claimed instead
+
+  try {
+    if (Platform.OS === 'android') {
+      const Application = await import('expo-application');
+      const referrer = await Application.getInstallReferrerAsync().catch(() => '');
+      const params = new URLSearchParams(referrer || '');
+      const code = normalizePromoCode(params.get('promo') ?? '');
+      if (code) {
+        const k = params.get('k');
+        await claimPromoCode(householdId, code, 'install_referrer', k && UUID.test(k) ? k : null);
+      }
+    } else if (Platform.OS === 'ios') {
+      const sb = getConfiguredSupabase('promo');
+      const { error } = await (sb.rpc as unknown as (
+        fn: string,
+        args: Record<string, unknown>
+      ) => Promise<{ data: unknown; error: { message: string } | null }>)('promo_match_install', {
+        p_household: householdId,
+      });
+      if (error) return; // try again next launch
+    }
+    await AsyncStorage.setItem(key, '1').catch(() => undefined);
+  } catch {
+    // Network trouble: try again next launch.
   }
 }
