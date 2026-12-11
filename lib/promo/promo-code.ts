@@ -1,8 +1,8 @@
 /**
- * Promoter codes (choremaxx.app/r/<code>, or typed in Settings › Promoter code).
- *
- * A code from a link is kept on the phone until a household exists to credit, then claimed once
- * (rpc promo_claim, first promoter wins). Claiming is server-side; nothing here decides money.
+ * Promoter links (choremaxx.app/r/<code>). Nobody types or pastes anything: a link opened with
+ * the app installed is kept on the phone until a household exists to credit, then claimed once
+ * (rpc promo_claim, first promoter wins). Subscriptions through a promoter's Apple offer code are
+ * credited on the server. Nothing here decides money.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -19,17 +19,6 @@ export function normalizePromoCode(raw: string): string {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type PendingPromo = { code: string; click: string | null };
-
-/** A promoter link (https://www.choremaxx.app/r/<code>?k=<click>) or a bare code, else null. */
-export function parsePromoLink(text: string): PendingPromo | null {
-  const raw = String(text ?? '').trim();
-  const m = raw.match(/choremaxx\.app\/r\/([A-Za-z0-9-]{2,31})(?:[/?#]([^\s]*))?/i) ?? raw.match(/^choremaxx:\/\/r\/([A-Za-z0-9-]{2,31})(?:[/?#]([^\s]*))?/i);
-  if (!m) return null;
-  const code = normalizePromoCode(m[1]);
-  if (!code) return null;
-  const k = (m[2] ?? '').match(/(?:^|[?&])k=([0-9a-f-]{36})/i)?.[1] ?? null;
-  return { code, click: k && UUID.test(k) ? k : null };
-}
 
 export async function stashPromoCode(raw: string, click?: string | null) {
   const code = normalizePromoCode(raw);
@@ -95,32 +84,4 @@ export async function claimPendingPromoCode(householdId: string | null | undefin
   if (result && (result.ok || result.reason !== 'error')) {
     await AsyncStorage.removeItem(PENDING_KEY).catch(() => undefined);
   }
-}
-
-export type PromoOptions = {
-  eligible: boolean;
-  linked?: string | null;
-  promoters?: { code: string; name: string }[];
-};
-
-/** Whether to ask "who sent you?" for this household, and the promoters to offer. */
-export async function fetchPromoOptions(householdId: string): Promise<PromoOptions> {
-  if (isMockMode() || !isPersistedHouseholdId(householdId)) return { eligible: false };
-  const sb = getConfiguredSupabase('promo');
-  const { data, error } = await (sb.rpc as unknown as (
-    fn: string,
-    args: Record<string, unknown>
-  ) => Promise<{ data: unknown; error: { message: string } | null }>)('promo_options', { p_household: householdId });
-  if (error || !data) return { eligible: false };
-  return data as PromoOptions;
-}
-
-const DISMISS_KEY = 'orbit.promoPromptDone.';
-
-export async function isPromoPromptDone(householdId: string) {
-  return (await AsyncStorage.getItem(DISMISS_KEY + householdId).catch(() => null)) === '1';
-}
-
-export async function markPromoPromptDone(householdId: string) {
-  await AsyncStorage.setItem(DISMISS_KEY + householdId, '1').catch(() => undefined);
 }
