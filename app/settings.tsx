@@ -926,8 +926,15 @@ function SettingsScreenInner() {
                     ? `${errorCount} saved error${errorCount === 1 ? '' : 's'} · feedback`
                     : 'Feedback, errors, and help'
                 }
-                last
                 onPress={() => router.push('/support' as never)}
+              />
+              <SettingsNavRow
+                icon="card-giftcard"
+                iconColor="#E5484D"
+                label="Promoter code"
+                subtitle="Got Choremaxx from a creator? Enter their code"
+                last
+                onPress={() => router.push('/promoter-code' as never)}
               />
             </SettingsGroup>
 

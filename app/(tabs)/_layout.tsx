@@ -10,6 +10,7 @@ import { MakeTabBar } from '@/components/orbit/make-tab-bar';
 import { loadDeviceSession } from '@/lib/device/device-session';
 import { isSharedDeviceAccount } from '@/lib/household/shared-device';
 import { loadOnboardingPrefs, type OnboardingRole } from '@/lib/onboarding-prefs';
+import { claimPendingPromoCode } from '@/lib/promo/promo-code';
 import { useMajordomoName } from '@/lib/ai/use-majordomo-name';
 import { canShowPoppinsTab } from '@/lib/sidekick/permissions';
 import { useTabFifthSlot } from '@/lib/navigation/use-tab-fifth-slot';
@@ -46,6 +47,11 @@ export default function TabLayout() {
   const majordomoName = useMajordomoName();
   const [onboardingRole, setOnboardingRole] = useState<OnboardingRole | null>(null);
   const [needsPick, setNeedsPick] = useState(false);
+
+  // A promoter link opened before the household existed is credited once it does.
+  useEffect(() => {
+    if (isSignedIn && household.id) void claimPendingPromoCode(household.id);
+  }, [isSignedIn, household.id]);
 
   useEffect(() => {
     loadOnboardingPrefs().then((prefs) => setOnboardingRole(prefs?.role ?? null));

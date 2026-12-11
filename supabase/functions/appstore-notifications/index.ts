@@ -13,6 +13,9 @@
  * signature on the payload instead (_shared/apple-jws.ts); anything unsigned is refused.
  * Matching is by the subscription's original transaction id, which sync-entitlement records.
  * Our own no-payment trials (app-trial:…) never match, so they are never touched.
+ *
+ * Promoters: offer codes tied to a promoter are recorded, and the household's promoter is
+ * credited with subscriptions, renewals and refunds (20261210170000_promoters.sql).
  */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import {
@@ -103,6 +106,30 @@ Deno.serve(async (req) => {
 
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   const original = String(tx.originalTransactionId ?? '').trim();
+
+  // Promoters: a subscription bought with a promoter's offer code is theirs, whether or not it
+  // is linked to a household yet (the household picks it up when it is). Never blocks Apple.
+  if (tx.offerType === 3 && tx.offerIdentifier && original) {
+    try {
+      const code = tx.offerIdentifier.replace(/[%_\\]/g, '');
+      const { data: promoter } = await admin
+        .from('promoters')
+        .select('id')
+        .ilike('apple_offer_code', code)
+        .eq('active', true)
+        .maybeSingle();
+      if (promoter?.id) {
+        await admin
+          .from('promo_offer_claims')
+          .upsert({ original_transaction_id: original, promoter_id: promoter.id }, {
+            onConflict: 'original_transaction_id',
+            ignoreDuplicates: true,
+          });
+      }
+    } catch (error) {
+      console.warn('appstore-notifications: promoter offer code', error instanceof Error ? error.message : String(error));
+    }
+  }
   const { data: house, error: findError } = await admin
     .from('households')
     .select('id, premium_expires_at, premium_updated_at')
@@ -118,6 +145,25 @@ Deno.serve(async (req) => {
 
   const now = new Date();
   const environment = tx.environment && ENVIRONMENTS.has(tx.environment) ? tx.environment : null;
+
+  // Promoters: credit this household's promoter (if any) with what Apple just reported, at
+  // Apple's real price. Before the household update below, so the subscription keeps the real
+  // price rather than the list price the household trigger would use. Never blocks Apple.
+  {
+    const { error: promoError } = await admin.rpc('promo_apple_event', {
+      p_household: house.id,
+      p_original: original,
+      p_type: type,
+      p_transaction: String(tx.transactionId ?? ''),
+      p_product: tx.productId,
+      p_price: typeof tx.price === 'number' ? tx.price / 1000 : null,
+      p_currency: tx.currency ?? null,
+      p_environment: environment,
+      p_trial: isTrialTransaction(tx),
+      p_at: new Date(tx.purchaseDate ?? now.getTime()).toISOString(),
+    });
+    if (promoError) console.warn('appstore-notifications: promoter event', promoError.message);
+  }
   const willRenew =
     typeof renewal?.autoRenewStatus === 'number' ? renewal.autoRenewStatus === 1 : null;
 

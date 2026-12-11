@@ -131,6 +131,11 @@ export type AppleTransaction = {
   offerType?: number;
   /** "FREE_TRIAL" | "PAY_AS_YOU_GO" | "PAY_UP_FRONT" (newer payloads). */
   offerDiscountType?: string;
+  /** For offer codes (offerType 3): the offer code's reference name. */
+  offerIdentifier?: string;
+  /** Price paid, in milliunits of `currency` (6990 = 6.99). */
+  price?: number;
+  currency?: string;
   environment?: string;
   signedDate?: number;
 };
