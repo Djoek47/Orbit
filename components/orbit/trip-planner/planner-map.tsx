@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, type ComponentType, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import Constants from 'expo-constants';
+import { Platform, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring } from 'react-native-reanimated';
 
 import { AppText as Text } from '@/components/orbit/app-text';
@@ -113,7 +114,8 @@ export function PlannerMap({ pins, stopKeys, home, accent, onTogglePin, bottomIn
   const all = home ? [home, ...pins] : pins;
   const center = stops[0] ?? home ?? pins[0];
 
-  if (!maps) {
+  // Android maps need a Google Maps key in the build (app.config.ts); without it, no map.
+  if (!maps || (Platform.OS === 'android' && !Constants.expoConfig?.extra?.androidMapsReady)) {
     return (
       <View style={[StyleSheet.absoluteFill, styles.fallback, { backgroundColor: glass(0.06) }]}>
         <Text style={{ color: c.textMuted, fontSize: 13 }}>Map isn&apos;t available in this build.</Text>

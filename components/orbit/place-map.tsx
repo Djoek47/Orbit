@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode } from 'react';
+import Constants from 'expo-constants';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 
 import { AppText as Text } from '@/components/orbit/app-text';
@@ -81,7 +82,10 @@ export function PlaceMap({
       ? 'Finding you…'
       : emptyHint ?? 'Pick an address to drop a pin.';
 
-  if (!maps || Platform.OS === 'web' || !center) {
+  // Android maps need a Google Maps key in the build; without one the map would crash, so show
+  // the plain card instead (app.config.ts sets androidMapsReady).
+  const androidWithoutMaps = Platform.OS === 'android' && !Constants.expoConfig?.extra?.androidMapsReady;
+  if (!maps || Platform.OS === 'web' || !center || androidWithoutMaps) {
     return (
       <View
         style={[

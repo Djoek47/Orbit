@@ -35,10 +35,24 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const base = appJson.expo;
   const commit = resolveGitCommit();
   const branch = resolveGitBranch();
+  // Android-only services, set as EAS environment variables (not in git):
+  //  - GOOGLE_SERVICES_JSON: the google-services.json file from Firebase (push notifications).
+  //  - GOOGLE_MAPS_ANDROID_API_KEY: Maps SDK for Android key (maps in Places and trips).
+  const googleServicesFile = process.env.GOOGLE_SERVICES_JSON?.trim() || base.android?.googleServicesFile;
+  const mapsKey = process.env.GOOGLE_MAPS_ANDROID_API_KEY?.trim() || '';
+  const android = {
+    ...(base.android ?? {}),
+    ...(googleServicesFile ? { googleServicesFile } : {}),
+    ...(mapsKey
+      ? { config: { ...(base.android?.config ?? {}), googleMaps: { apiKey: mapsKey } } }
+      : {}),
+  };
   return {
     ...base,
     ...config,
+    android,
     extra: {
+      androidMapsReady: mapsKey.length > 0,
       ...(base.extra ?? {}),
       ...(config.extra ?? {}),
       gitCommitHash: commit,
