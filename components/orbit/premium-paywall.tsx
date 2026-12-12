@@ -44,6 +44,8 @@ import {
   DanglingSpider,
   HalloweenKitten,
 } from '@/components/orbit/seasonal/halloween-decor';
+import { LanternShape } from '@/components/orbit/seasonal/celebration-decor';
+import { Moji } from '@/components/orbit/moji/moji';
 import { Holly, SeasonMascot } from '@/components/orbit/seasonal/season-decor';
 import { seasonSurface, useSeasonal } from '@/lib/theme/seasonal';
 import * as Haptics from 'expo-haptics';
@@ -363,6 +365,14 @@ export function PremiumPaywall({
           ) : season === 'christmas' ? (
             <View pointerEvents="none" style={styles.ctaHolly}>
               <Holly size={26} />
+            </View>
+          ) : season === 'newyear' ? (
+            <View pointerEvents="none" style={[styles.ctaHolly, { transform: [{ rotate: '-12deg' }] }]}>
+              <Moji name="partyPopper" size={26} />
+            </View>
+          ) : season === 'lunar' ? (
+            <View pointerEvents="none" style={[styles.ctaHolly, { top: -14 }]}>
+              <LanternShape size={18} />
             </View>
           ) : null}
           <Burst trigger={burst} season={season} color={accentTheme.primary} />

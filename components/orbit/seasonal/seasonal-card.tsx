@@ -1,5 +1,5 @@
 /**
- * "Halloween / Thanksgiving / Christmas is here" — the seasonal card that turns the theme on.
+ * "Halloween / Thanksgiving / Christmas / New Year / Lunar New Year is here" — the seasonal card that turns the theme on.
  * Shows on Home until it's answered, and stays in Activity for the whole season as the on/off
  * button. Renders nothing out of season.
  */
@@ -22,9 +22,12 @@ import { AppText as Text } from '@/components/orbit/app-text';
 import { Moji } from '@/components/orbit/moji/moji';
 import { HalloweenKitten } from '@/components/orbit/seasonal/halloween-decor';
 import { Holly, MapleLeafShape, SeasonMascot } from '@/components/orbit/seasonal/season-decor';
+import { LanternShape, PlumBlossom } from '@/components/orbit/seasonal/celebration-decor';
 import {
-  christmasCountdown,
+  bigDayPassed,
   daysUntil,
+  lunarAnimal,
+  seasonCountdown,
   dismissSeasonCard,
   SEASON_MASCOT,
   seasonSurface,
@@ -59,6 +62,22 @@ const COPY: Record<
     off: (m) =>
       `Try the Christmas theme: snow, twinkling lights, Rudolph’s sleigh, a peeking elf and a ${m} for your color. Turn it off any time.`,
   },
+  newyear: {
+    name: 'New Year',
+    bigDay: 'Happy New Year',
+    on: (m) =>
+      `Midnight blue, confetti, fireworks and a ${m} all over the app. It packs up on its own on January 11.`,
+    off: (m) =>
+      `Try the New Year theme: midnight blue, confetti, fireworks, a party hat on the house and a ${m} for your color. Turn it off any time.`,
+  },
+  lunar: {
+    name: 'Lunar New Year',
+    bigDay: 'Happy Lunar New Year',
+    on: (m) =>
+      `Red and gold, swaying lanterns, plum blossoms and a ${m} all over the app. It packs up on its own after the Lantern Festival.`,
+    off: (m) =>
+      `Try the Lunar New Year theme: red and gold, swaying lanterns, plum blossoms and a ${m} for your color. Turn it off any time.`,
+  },
 };
 
 export function SeasonCard({ placement }: { placement: 'home' | 'activity' }) {
@@ -75,7 +94,9 @@ export function SeasonCard({ placement }: { placement: 'home' | 'activity' }) {
   const days = daysUntil(season);
   const accent = orbit?.accentTheme.primary ?? surface.cardEdge;
   const on = state.active === season;
-  const after = season === 'christmas' && new Date().getMonth() === 0;
+  // New Year stays up a week into January; the lunar theme stays up to the Lantern Festival.
+  const after = bigDayPassed(season);
+  const animal = lunarAnimal(new Date().getFullYear());
 
   const turn = (next: boolean) => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
@@ -89,6 +110,15 @@ export function SeasonCard({ placement }: { placement: 'home' | 'activity' }) {
           <HalloweenKitten size={72} />
         ) : season === 'christmas' ? (
           <Holly size={56} />
+        ) : season === 'newyear' ? (
+          <View style={{ transform: [{ rotate: '-14deg' }], opacity: 0.9 }}>
+            <Moji name="fireworks" size={58} />
+          </View>
+        ) : season === 'lunar' ? (
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2, paddingRight: 6, paddingBottom: 10 }}>
+            <PlumBlossom size={20} />
+            <LanternShape size={30} />
+          </View>
         ) : (
           <View style={{ transform: [{ rotate: '-18deg' }] }}>
             <MapleLeafShape size={52} color="#E8703F" />
@@ -105,7 +135,11 @@ export function SeasonCard({ placement }: { placement: 'home' | 'activity' }) {
           </Text>
           <Text style={[styles.sub, { color: surface.cardSub }]}>
             {after
-              ? 'Happy New Year'
+              ? season === 'lunar'
+                ? animal
+                  ? `Year of the ${animal}`
+                  : copy.bigDay
+                : copy.bigDay
               : days === 0
                 ? copy.bigDay
                 : days === 1
@@ -158,16 +192,18 @@ function TodayStar() {
 }
 
 /**
- * Home's Christmas countdown, shown while the theme is on: sleeps until Christmas with an
- * advent row (December 1 to 24), then Christmas Day, then the days to New Year.
+ * Home's countdown, shown while Christmas, New Year or Lunar New Year is on. Christmas sleeps
+ * until the day with an advent row (December 1 to 24); New Year counts to midnight; Lunar
+ * New Year counts to the day with the year's animal, then to the Lantern Festival.
  */
-export function ChristmasCountdownCard() {
+export function SeasonCountdownCard() {
   const state = useSeasonal();
   const orbit = useOrbitOptional();
-  if (!state.christmas) return null;
+  const season = state.active;
+  const info = season ? seasonCountdown(season) : null;
+  if (!season || !info) return null;
   const palette = orbit?.accentTheme.id ?? 'coral';
-  const surface = seasonSurface('christmas', palette);
-  const info = christmasCountdown();
+  const surface = seasonSurface(season, palette);
   return (
     <Animated.View
       entering={FadeInDown.springify()}
@@ -175,7 +211,7 @@ export function ChristmasCountdownCard() {
       accessibilityLabel={`${info.title}. ${info.sub}`}
       style={[styles.card, styles.countdown, { backgroundColor: surface.card, borderColor: `${surface.cardEdge}99` }]}>
       <View style={styles.mascot}>
-        <SeasonMascot size={46} season="christmas" />
+        <SeasonMascot size={46} season={season} />
       </View>
       <View style={styles.head}>
         <Moji name={info.moji} size={30} />
@@ -206,6 +242,9 @@ export function ChristmasCountdownCard() {
     </Animated.View>
   );
 }
+
+/** @deprecated The countdown now covers Christmas, New Year and Lunar New Year. */
+export const ChristmasCountdownCard = SeasonCountdownCard;
 
 /** @deprecated The card now covers every season. */
 export const HalloweenCard = SeasonCard;

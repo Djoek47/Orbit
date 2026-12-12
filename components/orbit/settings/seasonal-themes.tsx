@@ -1,6 +1,7 @@
 /**
  * Seasonal themes in Settings → Your look. Lists the season in the air right now (Halloween in
- * October, Thanksgiving in November, Christmas through early January). Out of season: nothing.
+ * October, Thanksgiving in November, Christmas to Boxing Day, New Year to January 10, Lunar New
+ * Year around late January–February). Out of season: nothing.
  */
 import { StyleSheet, Switch, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';

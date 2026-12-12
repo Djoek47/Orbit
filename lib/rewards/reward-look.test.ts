@@ -33,3 +33,15 @@ assert.equal(rewardLook({ title: 'New shelf for my room' }).moji, 'sofa');
 assert.equal(rewardLook({ title: 'Stay up late' }).moji, 'moon');
 
 console.log('reward-look: ok');
+
+// New Year and Lunar New Year shelves: every preset has a drawn look, by id and by title.
+import { MOJI_ART } from '@/components/orbit/moji/art';
+import { LUNAR_REWARD_PRESETS, NEW_YEAR_REWARD_PRESETS, SEASONAL_REWARD_LOOKS } from './seasonal-rewards';
+for (const p of [...NEW_YEAR_REWARD_PRESETS, ...LUNAR_REWARD_PRESETS]) {
+  const look = SEASONAL_REWARD_LOOKS[p.id];
+  assert.ok(look && MOJI_ART[look.moji], p.id);
+  assert.equal(rewardLook({ presetId: p.id, title: p.title }).moji, look.moji, p.id);
+}
+assert.equal(rewardLook({ title: 'A red envelope' }).moji, 'redEnvelope');
+assert.equal(rewardLook({ title: 'Make dumplings together' }).moji, 'rice');
+console.log('seasonal reward looks ok');

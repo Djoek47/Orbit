@@ -7,7 +7,7 @@ import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native
 import { Avatar } from '@/components/orbit/avatar';
 import { GlassCard } from '@/components/orbit/glass-card';
 import { GettingStartedCard } from '@/components/orbit/tour/getting-started-card';
-import { ChristmasCountdownCard, SeasonCard } from '@/components/orbit/seasonal/seasonal-card';
+import { SeasonCard, SeasonCountdownCard } from '@/components/orbit/seasonal/seasonal-card';
 import { TourTarget } from '@/components/orbit/tour/tour-target';
 import { TourUpgradeOfferCard } from '@/components/orbit/tour/tour-upgrade-offer';
 import { TourContinueCard } from '@/components/orbit/tour/tour-continue-card';
@@ -343,7 +343,7 @@ export default function HomeScreen() {
   const homeNotices = (
     <>
         <SeasonCard placement="home" />
-        <ChristmasCountdownCard />
+        <SeasonCountdownCard />
         <TourUpgradeOfferCard />
         <TourContinueCard />
         {tour?.checklistVisible ? (

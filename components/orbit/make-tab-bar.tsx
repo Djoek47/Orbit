@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnimatedTrophyTab } from '@/components/orbit/animated-trophy-tab';
 import { PeekingElf, SnowDrift } from '@/components/orbit/seasonal/season-decor';
-import { CHRISTMAS_CHROME, christmasNight, useSeasonal } from '@/lib/theme/seasonal';
+import { seasonChrome, useSeasonal } from '@/lib/theme/seasonal';
 import { MorphingTabLabel } from '@/components/orbit/morphing-tab-label';
 import { SwitchPeopleIcon } from '@/components/orbit/switch-people-icon';
 import { useKeyboardVisible } from '@/lib/ui/use-keyboard-visible';
@@ -164,8 +164,9 @@ export function MakeTabBar({ state, descriptors, navigation }: BottomTabBarProps
   const typeStyle = orbit?.accentTheme.typeStyle;
   const palette = orbit?.orbitPalette;
   const isDark = palette?.isDark ?? true;
-  const christmas = useSeasonal().christmas;
-  const xmasChrome = christmas ? CHRISTMAS_CHROME[christmasNight(orbit?.accentTheme.id ?? 'sky')] : null;
+  const seasonal = useSeasonal();
+  const christmas = seasonal.christmas;
+  const xmasChrome = seasonChrome(seasonal.active, orbit?.accentTheme.id ?? 'sky');
   const [barBox, setBarBox] = useState({ x: 0, width: 0 });
   const inactive = palette?.tabInactive ?? '#3A5070';
   const ink = palette?.ink ?? '#070D1C';

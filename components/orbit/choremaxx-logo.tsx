@@ -26,8 +26,16 @@ type ChoremaxxLogoProps = {
 
 function useBrandLockup(): BrandLockupColors {
   const orbit = useOrbitOptional();
-  const { christmas } = useSeasonal();
+  const { christmas, newyear, lunar } = useSeasonal();
   const base = resolveBrandLockup(orbit?.accentTheme.id, orbit?.orbitPalette.isDark ?? false);
+  // New Year: a champagne house on the midnight header.
+  if (newyear) {
+    return { ...base, sparkle: '#F2D27A', roof: '#FFFFFF', body: '#F2D27A', chore: '#F7F4FF', maxx: '#F2D27A' };
+  }
+  // Lunar New Year: a gold roof and a warm cream house that reads on lacquer red.
+  if (lunar) {
+    return { ...base, sparkle: '#F0C45C', roof: '#F0C45C', body: '#FFE7D2', chore: '#FFF5EC', maxx: '#F0C45C' };
+  }
   if (!christmas) return base;
   // Christmas: snow on the roof, a gold star, and the house in the other Christmas color
   // (red on the pine night, green on the cranberry night).
@@ -104,15 +112,18 @@ type IconProps = {
 export function ChoremaxxIcon({ width = 34, height = 30, colors }: IconProps) {
   const live = useBrandLockup();
   const c = colors ?? live;
-  // Seasons: same mark, plus a hat on the roof — witch hat (Halloween), Santa hat (Christmas)
-  // or a maple leaf (Thanksgiving). Off = untouched.
+  // Seasons: same mark, plus a hat on the roof — witch hat (Halloween), Santa hat (Christmas),
+  // a maple leaf (Thanksgiving), a party hat (New Year) or a red lantern (Lunar New Year).
+  // Off = untouched.
   const { active } = useSeasonal();
   const halloween = active === 'halloween';
   const christmas = active === 'christmas';
   const thanksgiving = active === 'thanksgiving';
+  const newyear = active === 'newyear';
+  const lunar = active === 'lunar';
 
   return (
-    <Svg width={width} height={height} viewBox={halloween || christmas || thanksgiving ? '0 -5 56 53' : '0 0 56 48'} fill="none">
+    <Svg width={width} height={height} viewBox={active ? '0 -5 56 53' : '0 0 56 48'} fill="none">
       {/* Sparkle */}
       <Path d="M14 3.5 L15.1 7.2 L14 10.9 L12.9 7.2 Z" fill={c.sparkle} />
       <Path d="M10.2 7.2 L14 8.3 L17.8 7.2 L14 6.1 Z" fill={c.sparkle} />
@@ -164,6 +175,31 @@ export function ChoremaxxIcon({ width = 34, height = 30, colors }: IconProps) {
           d="M28 7 L28 4 L27.3 4.4 L24.7 3.7 L25.2 2.7 L22.9 0.8 L24 0.4 L23.5 -1.4 L25.2 -0.9 L25.5 -1.8 L26.8 -0.2 L26.4 -2.8 L27.3 -2.4 L28 -4.2 L28.7 -2.4 L29.6 -2.8 L29.2 -0.2 L30.5 -1.8 L30.8 -0.9 L32.5 -1.4 L32 0.4 L33.1 0.8 L30.8 2.7 L31.3 3.7 L28.7 4.4 L28 4 Z"
           fill="#E8703F"
         />
+      ) : null}
+      {newyear ? (
+        <>
+          {/* Party hat perched on the peak, tipped a little to the right, with a pompom. */}
+          <Path d="M22.6 7 L30.6 -3.4 L34 6.4 Z" fill="#7B6CF6" />
+          <Path d="M27.9 0.1 L26.6 1.8 L32.3 1.5 L31.8 -0.1 Z" fill="#F2D27A" />
+          <Path d="M25.2 3.7 L23.9 5.3 L33.5 4.8 L32.9 3.3 Z" fill="#F2D27A" />
+          <Path d="M30.6 -3.4 L34 6.4 L31.8 6.7 Z" fill="#5B4CD6" opacity={0.6} />
+          <Path d="M21.8 7.4 Q28.2 5 34.8 6.6 Q35.2 8.4 33.8 8.6 Q28.2 7.2 22.6 9.2 Q21.2 8.8 21.8 7.4 Z" fill="#9DB8FF" />
+          <Circle cx={30.8} cy={-3.6} r={2.2} fill="#F2D27A" />
+          <Circle cx={31.4} cy={-4.2} r={0.8} fill="#FFFFFF" opacity={0.8} />
+        </>
+      ) : null}
+      {lunar ? (
+        <>
+          {/* A small red lantern sitting on the peak, its tassel hanging down the right side. */}
+          <Path d="M27.4 -4.6 L28.6 -4.6 L28.6 -2.8 L27.4 -2.8 Z" fill="#F0C45C" />
+          <Path d="M24.4 -2.9 L31.6 -2.9 L31.6 -1.5 L24.4 -1.5 Z" fill="#F0C45C" />
+          <Path d="M28 -1.6 C33.4 -1.6 34.6 0.6 34.6 2.2 C34.6 3.8 33.4 6 28 6 C22.6 6 21.4 3.8 21.4 2.2 C21.4 0.6 22.6 -1.6 28 -1.6 Z" fill="#D7262E" />
+          <Path d="M28 -1.6 C30.2 -1.6 30.8 0.6 30.8 2.2 C30.8 3.8 30.2 6 28 6 C25.8 6 25.2 3.8 25.2 2.2 C25.2 0.6 25.8 -1.6 28 -1.6 Z" fill="#A8141C" />
+          <Path d="M28 -1.6 C28.9 -1.6 29.1 0.6 29.1 2.2 C29.1 3.8 28.9 6 28 6 C27.1 6 26.9 3.8 26.9 2.2 C26.9 0.6 27.1 -1.6 28 -1.6 Z" fill="#D7262E" />
+          <Path d="M23.8 0.4 C24.2 -0.4 24.8 -0.8 25.4 -0.9" stroke="#FFFFFF" strokeOpacity={0.35} strokeWidth={0.8} strokeLinecap="round" fill="none" />
+          <Path d="M24.6 5.4 L31.4 5.4 L31.4 6.8 L24.6 6.8 Z" fill="#F0C45C" />
+          <Path d="M34.4 2.6 Q36.6 3.4 36.8 6.4 L38 10.6 L35.6 10.6 L36.2 6.6 Q36 4.2 34.4 3.4 Z" fill="#F0C45C" />
+        </>
       ) : null}
     </Svg>
   );

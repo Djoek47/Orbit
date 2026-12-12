@@ -25,7 +25,7 @@ import {
 import { MemberGlyph } from '@/components/orbit/member-glyph';
 import { Moji } from '@/components/orbit/moji/moji';
 import { rewardLook } from '@/lib/rewards/reward-look';
-import { findRewardPreset, seasonalRewardPresets } from '@/lib/rewards/seasonal-rewards';
+import { findRewardPreset, seasonalRewardShelf } from '@/lib/rewards/seasonal-rewards';
 import { useOrbitColors } from '@/lib/theme/use-orbit-colors';
 import { useOrbit } from '@/store/orbit-store';
 import { AppText as Text } from '@/components/orbit/app-text';
@@ -200,7 +200,8 @@ export default function CreateRewardScreen() {
   };
 
   const look = rewardLook({ presetId, title });
-  const xmasShelf = isEditing ? [] : seasonalRewardPresets();
+  const shelf = isEditing ? null : seasonalRewardShelf();
+  const xmasShelf = shelf?.presets ?? [];
   const renderPresetTile = (preset: RewardPreset, index: number) => {
                 const active = presetId === preset.id;
                 const tone = rewardLook({ presetId: preset.id, title: preset.title });
@@ -295,8 +296,8 @@ export default function CreateRewardScreen() {
             {xmasShelf.length ? (
               <>
                 <View style={styles.shelfHead}>
-                  <Moji name="xmasTree" size={20} />
-                  <Text style={[styles.fieldLabel, { color: c.textMuted, marginBottom: 0 }]}>Christmas specials</Text>
+                  <Moji name={shelf?.moji ?? 'xmasTree'} size={20} />
+                  <Text style={[styles.fieldLabel, { color: c.textMuted, marginBottom: 0 }]}>{shelf?.label}</Text>
                 </View>
                 <View style={styles.tiles}>
                   {xmasShelf.map((preset, index) => renderPresetTile(preset, index))}

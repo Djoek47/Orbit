@@ -21,6 +21,7 @@ import { ChoremaxxIcon, ChoremaxxLogo } from '@/components/orbit/choremaxx-logo'
 import { Moji } from '@/components/orbit/moji/moji';
 import type { MojiName } from '@/components/orbit/moji/art';
 import { LeafFall, Snowfall } from '@/components/orbit/seasonal/season-decor';
+import { BlossomFall, Confetti, FireworkSky } from '@/components/orbit/seasonal/celebration-decor';
 import type { SeasonId } from '@/lib/theme/seasonal';
 import { useOrbit } from '@/store/orbit-store';
 
@@ -101,6 +102,7 @@ const baseStyles = {
  * The page's moving background. Classic: soft blobs of the household colour drifting slowly.
  * Halloween: a night sky with a glowing moon, twinkling stars and a cobweb.
  * Thanksgiving: a warm harvest dusk with leaves drifting. Christmas: a winter night with snow.
+ * New Year: midnight blue with confetti and fireworks. Lunar New Year: lacquer red with blossoms.
  */
 export function LivingBackground({ color, secondary, season }: { color: string; secondary: string; season: SeasonId | null }) {
   const halloween = season === 'halloween';
@@ -136,6 +138,28 @@ export function LivingBackground({ color, secondary, season }: { color: string; 
         <Sparkles color="#F5C451" />
         <Snowfall count={18} />
         <Animated.View style={[styles.blob, { backgroundColor: color, top: '62%', left: -90, opacity: 0.14 }, blobA]} />
+      </View>
+    );
+  }
+  if (season === 'newyear') {
+    return (
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <LinearGradient colors={['#2B2D7A', '#13163A', '#07081A']} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
+        <Sparkles color="#E8C878" />
+        <FireworkSky top={40} />
+        <Confetti count={12} />
+        <Animated.View style={[styles.blob, { backgroundColor: color, top: '62%', left: -90, opacity: 0.12 }, blobA]} />
+      </View>
+    );
+  }
+  if (season === 'lunar') {
+    return (
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <LinearGradient colors={['#9A1A20', '#4A0B0F', '#1E0507']} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} />
+        <Sparkles color="#F0C45C" />
+        <Animated.View style={[styles.harvestSun, { backgroundColor: 'rgba(240,196,92,0.22)' }, glow]} />
+        <BlossomFall count={7} />
+        <Animated.View style={[styles.blob, { backgroundColor: color, top: '62%', left: -90, opacity: 0.12 }, blobA]} />
       </View>
     );
   }
@@ -214,6 +238,8 @@ const BURST_MOJI: Record<SeasonId, readonly MojiName[]> = {
   halloween: ['bat', 'candyCorn', 'pumpkin', 'ghost'],
   thanksgiving: ['mapleLeaf', 'turkey', 'corn', 'apple'],
   christmas: ['star', 'gift', 'bell', 'xmasTree'],
+  newyear: ['partyPopper', 'fireworks', 'champagne', 'sparkles'],
+  lunar: ['lantern', 'redEnvelope', 'koi', 'fireworks'],
 };
 
 function BurstBit({ index, season, color }: { index: number; season: SeasonId | null; color: string }) {

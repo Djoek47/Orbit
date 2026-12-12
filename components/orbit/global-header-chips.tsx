@@ -9,7 +9,7 @@ import { ChoremaxxBadge } from '@/components/orbit/choremaxx-logo';
 import { useAdaptive } from '@/components/orbit/layout/adaptive';
 import { TourTarget } from '@/components/orbit/tour/tour-target';
 import { poppinsUiOrchestrator, usePoppinsUiDrive } from '@/lib/poppins/ui-orchestrator';
-import { CHRISTMAS_CHROME, christmasNight, useSeasonal } from '@/lib/theme/seasonal';
+import { seasonChrome, useSeasonal } from '@/lib/theme/seasonal';
 import { useOrbit } from '@/store/orbit-store';
 import { AppText as Text } from '@/components/orbit/app-text';
 
@@ -45,9 +45,10 @@ export function GlobalHeaderChips() {
   )?.data?.tone;
   const bellTone =
     permissionTone === 'granted' ? '#34D399' : permissionTone === 'removed' ? '#FF9F1C' : null;
-  // Christmas paints the header in its night: pine green or cranberry red, with a gold edge,
-  // and the buttons turn tinsel gold so they read on either.
-  const xmas = useSeasonal().christmas ? CHRISTMAS_CHROME[christmasNight(accentTheme.id)] : null;
+  // Christmas, New Year and Lunar New Year paint the header in their own night (pine or
+  // cranberry, midnight indigo, lacquer red) with a gold edge, and the buttons turn gold so
+  // they read on any of them.
+  const xmas = seasonChrome(useSeasonal().active, accentTheme.id);
   const accent = xmas ? '#FFE3A3' : accentTheme.primary;
   const secondary = accentTheme.secondary;
   const isDark = orbitPalette.isDark;

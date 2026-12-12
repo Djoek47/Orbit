@@ -5,7 +5,7 @@
  * public holidays; "fun" days (Halloween, Valentine's…) and cultural/faith days (Lunar New
  * Year, Diwali, Eid, Hanukkah…) can be switched on or off one by one in Holiday settings.
  *
- * Dates for lunar holidays come from a table (2025–2028) and can shift by a day locally.
+ * Dates for lunar holidays come from a table (2025–2028; Lunar New Year to 2037) and can shift by a day locally.
  */
 import type { MojiName } from '@/components/orbit/moji/art';
 
@@ -117,7 +117,7 @@ export const HOLIDAYS: HolidayDef[] = [
   { id: 'new-years-eve', name: 'New Year’s Eve', moji: 'champagne', kind: 'fun', regions: ['global'], blurb: 'Count down together.', date: fixed(12, 31) },
 
   // Cultural & faith — global, off until switched on
-  { id: 'lunar-new-year', name: 'Lunar New Year', moji: 'lantern', kind: 'cultural', regions: ['global'], blurb: 'Red lanterns and family dinners.', date: table({ 2025: '2025-01-29', 2026: '2026-02-17', 2027: '2027-02-06', 2028: '2028-01-26' }) },
+  { id: 'lunar-new-year', name: 'Lunar New Year', moji: 'lantern', kind: 'cultural', regions: ['global'], blurb: 'Red lanterns and family dinners.', date: table({ 2025: '2025-01-29', 2026: '2026-02-17', 2027: '2027-02-06', 2028: '2028-01-26', 2029: '2029-02-13', 2030: '2030-02-03', 2031: '2031-01-23', 2032: '2032-02-11', 2033: '2033-01-31', 2034: '2034-02-19', 2035: '2035-02-08', 2036: '2036-01-28', 2037: '2037-02-15' }) },
   { id: 'ramadan', name: 'Ramadan begins', moji: 'crescent', kind: 'cultural', regions: ['global'], blurb: 'The month of fasting starts.', approximate: true, date: table({ 2025: '2025-03-01', 2026: '2026-02-18', 2027: '2027-02-08', 2028: '2028-01-28' }) },
   { id: 'eid-al-fitr', name: 'Eid al-Fitr', moji: 'crescent', kind: 'cultural', regions: ['global'], blurb: 'The end of Ramadan.', approximate: true, date: table({ 2025: '2025-03-30', 2026: '2026-03-20', 2027: '2027-03-10', 2028: '2028-02-27' }) },
   { id: 'rosh-hashanah', name: 'Rosh Hashanah', moji: 'apple', kind: 'cultural', regions: ['global'], blurb: 'Apples and honey for a sweet year.', date: table({ 2025: '2025-09-23', 2026: '2026-09-12', 2027: '2027-10-02', 2028: '2028-09-21' }) },

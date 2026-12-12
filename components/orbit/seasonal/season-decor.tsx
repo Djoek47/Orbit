@@ -8,6 +8,7 @@
  *   Christmas     snow in three depths, lights under the header, Rudolph's sleigh crossing the
  *                 sky now and then, an elf peeking over the tab bar, a snow drift on the tab bar,
  *                 candy-cane progress bars, holly on buttons
+ *   New Year / Lunar New Year  see celebration-decor.tsx
  */
 import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
@@ -27,6 +28,15 @@ import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { TAB_CHROME_BODY } from '@/components/orbit/global-header-chips';
 
 import { Moji } from '@/components/orbit/moji/moji';
+import {
+  BlossomFall,
+  Confetti,
+  FireworkSky,
+  HangingLanterns,
+  LunarButtonDecor,
+  NewYearButtonDecor,
+  StarGarland,
+} from '@/components/orbit/seasonal/celebration-decor';
 import {
   ButtonSpookies,
   HalloweenScreenDecor,
@@ -316,6 +326,25 @@ export function SeasonScreenDecor({ topInset = 0 }: { topInset?: number }) {
     );
   }
   if (active === 'thanksgiving') return <LeafFall />;
+  if (active === 'newyear') {
+    const headerBottom = topInset + 6 + TAB_CHROME_BODY;
+    return (
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Confetti />
+        <FireworkSky top={headerBottom + 10} />
+        <StarGarland top={headerBottom - 1} />
+      </View>
+    );
+  }
+  if (active === 'lunar') {
+    const headerBottom = topInset + 6 + TAB_CHROME_BODY;
+    return (
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <BlossomFall />
+        <HangingLanterns top={headerBottom - 1} />
+      </View>
+    );
+  }
   return null;
 }
 
@@ -337,6 +366,8 @@ export function SeasonButtonDecor() {
       </View>
     );
   }
+  if (active === 'newyear') return <NewYearButtonDecor />;
+  if (active === 'lunar') return <LunarButtonDecor />;
   return null;
 }
 
