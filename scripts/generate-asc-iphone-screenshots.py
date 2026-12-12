@@ -32,12 +32,15 @@ SHOTS = [
     ("01-game", "home.png", "MAKE CHORES\nTHE GAME OF\nTHE HOUSE", "", (232, 120, 70)),
     ("02-work", "sk-activity.png", "SEE WHO\u2019S\nACTUALLY DOING\nTHE WORK", "", (240, 190, 70)),
     ("03-switch", "sk-switch.png", "SWITCH BETWEEN\nKIDS ON ONE\nSHARED DEVICE", "", (110, 200, 170)),
-    ("04-follows", "sk-rules.png", "SET THEM ONCE.\nTHE HOUSE\nFOLLOWS.", "", (70, 200, 150)),
+    ("04-follows", "sk-rules.png", "SET THE RULES.\nTHE HOUSE\nFOLLOWS.", "", (70, 200, 150)),
     ("05-theirs", "tasks.png", "EVERY ONE\nKNOWS EXACTLY\nWHAT\u2019S THEIRS", "", (232, 120, 70)),
     # Slides 6-8: headlines from the 1.1 set, no sublines (like 1-5).
-    ("06-poppins", "poppins.png", "POPPINS KEEPS\nTHE HOUSE\nIN STEP", "", (236, 110, 170)),
+    ("06-poppins", "poppins.png", "POPPINS AI KEEPS\nTHE HOUSE\nIN STEP", "", (236, 110, 170)),
     ("07-shopping", "shopping.png", "SHOP IN\nWALKING ORDER", "", (220, 160, 80)),
     ("08-trips", "trips.png", "ONE DRIVE,\nEVERY ERRAND", "", (70, 180, 240)),
+    # Slides 9-10 (Dec 2026): the task library. 150 tasks / 15 categories in data/choremaxx-task-library.json.
+    ("09-library", "assign-library.png", "150 TASKS,\nREADY TO\nASSIGN", "", (214, 74, 96)),
+    ("10-assign", "assign-picked.png", "PICK A FEW.\nASSIGN THEM\nIN ONE TAP.", "", (240, 180, 80)),
 ]
 
 
