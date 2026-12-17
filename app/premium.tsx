@@ -4,7 +4,9 @@
 import { storeWords } from '@/lib/billing/store-words';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Platform, StyleSheet, View } from 'react-native';
+import { Alert, AppState, Platform, StyleSheet, View } from 'react-native';
+import { fetchPromoOffer, openOfferRedeem, type PromoOffer } from '@/lib/promo/promo-offer';
+import { OfferCodeSheet } from '@/components/orbit/billing/offer-code-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText as Text } from '@/components/orbit/app-text';
@@ -64,6 +66,18 @@ export default function PremiumScreen() {
   const dismissible = !gated && !fromOnboarding;
   const insets = useSafeAreaInsets();
   const { household, orbitPalette, accentTheme, currentMember, currentUser, signOut, refreshHousehold } = useOrbit();
+  const [promoOffer, setPromoOffer] = useState<PromoOffer | null>(null);
+  const [codeOpen, setCodeOpen] = useState(false);
+  const redeemReturn = useRef(false);
+  useEffect(() => {
+    let alive = true;
+    void fetchPromoOffer(household.id)
+      .then((o) => alive && setPromoOffer(o))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [household.id]);
   const access = useAccess();
   const sub = useSubscription(household.premium, currentUser?.trialUsedAt);
   // Our no-payment trial could not start (used up, or the server refused): never leave a dead
@@ -377,6 +391,17 @@ export default function PremiumScreen() {
     }
   };
 
+  // Back from Apple's redeem page: read the new subscription in.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && redeemReturn.current) {
+        redeemReturn.current = false;
+        void restore('code');
+      }
+    });
+    return () => sub.remove();
+  });
+
   const restore = async (via: 'restore' | 'code' = 'restore') => {
     setBusy(true);
     setErrorMessage(null);
@@ -508,6 +533,18 @@ export default function PremiumScreen() {
   return (
     <PremiumPaywall
       copy={copy}
+      offer={
+        promoOffer
+          ? {
+              ...promoOffer,
+              onRedeem: () => {
+                // Apple's page charges the offer price; when the app comes back, read it in.
+                redeemReturn.current = true;
+                void openOfferRedeem(promoOffer.code).catch(() => void restore('code'));
+              },
+            }
+          : null
+      }
       variant={variant}
       // Hold the button until the page knows which version it is — a returning subscriber must
       // never be offered a trial for the split second before "Welcome back" loads.
@@ -534,7 +571,7 @@ export default function PremiumScreen() {
         moveOffered ? confirmMove() : void (!upgradeFromTrial && sub.mode === 'payment-issue' ? manage() : startTrial(period))
       }
       onRestore={() => void restore()}
-        onRedeemCode={() => void restore('code')}
+      onRedeemCode={() => setCodeOpen(true)}
       onContinue={() => void leave('started')}
       onDismiss={() => void leave(fromOnboarding ? 'deferred' : 'skipped')}
       dismissible={dismissible}
@@ -544,6 +581,17 @@ export default function PremiumScreen() {
       storePrices={storePrices}
       notice={notice}
       footerSlot={
+        <>
+        <OfferCodeSheet
+          visible={codeOpen}
+          onClose={() => setCodeOpen(false)}
+          onSaved={(o) => {
+            setPromoOffer(o);
+            setErrorMessage(null);
+            setStatusMessage(`Code ${o.code} saved: ${o.price} for your first year on Yearly`);
+          }}
+          onStoreCode={() => void restore('code')}
+        />
         <AccountEscapeSheet
           visible={accountOpen}
           onClose={() => setAccountOpen(false)}
@@ -551,6 +599,7 @@ export default function PremiumScreen() {
           onSignOut={() => void signOutAndLeave(signOut)}
           isOwner={currentMember?.role === 'owner'}
         />
+        </>
       }
     />
   );

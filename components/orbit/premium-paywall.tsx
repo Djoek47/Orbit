@@ -105,6 +105,22 @@ export type PremiumPaywallProps = {
    * Decides the headline, the button and whether a trial is mentioned anywhere at all.
    */
   copy?: PaywallCopy | null;
+  /**
+   * A promoter's offer code for the yearly plan (e.g. HSQ: $39.99 the first year). When set,
+   * the yearly card shows the offer price with the regular renewal price, and the button on
+   * yearly redeems the code through the App Store instead of the regular purchase.
+   */
+  offer?: PaywallOffer | null;
+};
+
+export type PaywallOffer = {
+  /** The code people type, e.g. "HSQ". */
+  code: string;
+  /** Who it comes from, e.g. "Homeschool Quest". */
+  from: string;
+  /** What Apple charges for the first year, e.g. "$39.99". */
+  price: string;
+  onRedeem: () => void;
 };
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -124,6 +140,7 @@ export function PremiumPaywall({
   onStartTrial,
   onRestore,
   onRedeemCode,
+  offer = null,
   onContinue,
   onDismiss,
   dismissible = true,
@@ -141,6 +158,11 @@ export function PremiumPaywall({
   const press = useSharedValue(1);
   const priceOpacity = useSharedValue(1);
   const [period, setPeriod] = useState<IapProductKey>('yearly');
+  // A code just applied: show the plan it discounts.
+  const offerCode = offer?.code ?? null;
+  useEffect(() => {
+    if (offerCode) setPeriod('yearly');
+  }, [offerCode]);
 
   useEffect(() => {
     press.value = 1;
@@ -180,7 +202,13 @@ export function PremiumPaywall({
   const yearlyPerMonth =
     formatStoreFraction(storePrices[yearly.productId], 12) ?? `$${(yearly.priceUsd / 12).toFixed(2)}`;
   const secondaryLabel = variant === 'onboarding' ? 'Not now' : 'Close';
-  const ctaLabel = alreadyPremium
+  // A promoter's offer applies to the yearly plan only.
+  // While a free trial can still start, the trial comes first and the code waits for the
+  // first payment; otherwise the yearly button pays the offer price now.
+  const offerOn = !!offer && !alreadyPremium && period === 'yearly' && !trialEligible;
+  const ctaLabel = offerOn
+    ? `Get ${offer!.price} for the first year with code ${offer!.code}`
+    : alreadyPremium
     ? 'Continue'
     : trialEligible
       ? period === 'yearly'
@@ -190,7 +218,9 @@ export function PremiumPaywall({
         ? 'Subscribe yearly'
         : 'Subscribe monthly';
   const fallbackCta = trialEligible ? 'Start Free Trial' : 'Subscribe';
-  const ctaText = alreadyPremium
+  const ctaText = offerOn
+    ? `Get ${offer!.price} with ${offer!.code}`
+    : alreadyPremium
     ? 'Continue'
     : !copy
       ? 'Loading…'
@@ -199,7 +229,9 @@ export function PremiumPaywall({
       : fallbackCta;
   // Mode not known yet: neither a trial nor a subscribe page — a neutral line until it loads.
   const loading = !copy && !alreadyPremium;
-  const offerLine = loading
+  const offerLine = offerOn
+    ? `${offer!.price} for the first year with code ${offer!.code}, then ${priceOf(selected)}/year`
+    : loading
     ? ' '
     : trialEligible
     ? `${BILLING_TRIAL_DAYS} days free, then ${priceOf(selected)}/${period === 'yearly' ? 'year' : 'month'}`
@@ -218,6 +250,7 @@ export function PremiumPaywall({
     setPop((n) => n + 1);
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
     if (alreadyPremium) onContinue();
+    else if (offerOn) offer!.onRedeem();
     else onStartTrial(period);
   };
   const pick = (next: IapProductKey) => {
@@ -279,7 +312,9 @@ export function PremiumPaywall({
               <View style={styles.wordmark}>
                 <ChoremaxxLogo size="xl" variant="wordmark" />
               </View>
-              <Text style={[styles.highlight, { color: accentTheme.primary }]}>{copy.title}</Text>
+              <Text style={[styles.highlight, { color: accentTheme.primary }]}>
+                {offerOn ? `${offer!.price} for your first year` : copy.title}
+              </Text>
             </>
           ) : (
             <>
@@ -310,16 +345,41 @@ export function PremiumPaywall({
       <Animated.View
         entering={FadeInUp.delay(140).duration(520)}
         style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 18) }]}>
+        {offer && !alreadyPremium ? (
+          <View
+            style={[
+              styles.offerBanner,
+              { borderColor: accentTheme.primary, backgroundColor: `${accentTheme.primary}1F` },
+            ]}
+            accessibilityRole="text"
+            accessibilityLabel={`Offer from ${offer.from}: code ${offer.code}, ${offer.price} for the first year on the yearly plan`}>
+            <Text style={[styles.offerKicker, { color: accentTheme.primary }]}>
+              {`Code ${offer.code} · ${offer.from}`}
+            </Text>
+            <Text style={[styles.offerText, { color: sx ? sx.textSoft : c.text }]}>
+              {trialEligible
+                ? `Start your free trial — then ${offer.price} for your first year on Yearly`
+                : `${offer.price} for your first year on Yearly`}
+            </Text>
+          </View>
+        ) : null}
         {!alreadyPremium ? (
           <View style={styles.plans}>
             {PERIOD_OPTIONS.slice().reverse().map((opt) => (
               <PlanCard
                 key={opt.value}
                 label={opt.label}
-                price={priceOf(opt.value === 'yearly' ? yearly : monthly)}
-                per={opt.value === 'yearly' ? 'per year' : 'per month'}
-                sub={opt.value === 'yearly' ? `About ${yearlyPerMonth} a month` : 'Flexible'}
-                badge={opt.value === 'yearly' ? savings : null}
+                price={offer && opt.value === 'yearly' ? offer.price : priceOf(opt.value === 'yearly' ? yearly : monthly)}
+                was={offer && opt.value === 'yearly' ? priceOf(yearly) : null}
+                per={offer && opt.value === 'yearly' ? 'first year' : opt.value === 'yearly' ? 'per year' : 'per month'}
+                sub={
+                  offer && opt.value === 'yearly'
+                    ? `Then ${priceOf(yearly)}/year`
+                    : opt.value === 'yearly'
+                      ? `About ${yearlyPerMonth} a month`
+                      : 'Flexible'
+                }
+                badge={opt.value === 'yearly' ? (offer ? `Code ${offer.code}` : savings) : null}
                 selected={period === opt.value}
                 accent={accentTheme.primary}
                 accent2={sx ? sx.cardEdge : (accentTheme.secondary ?? accentTheme.primary)}
@@ -390,7 +450,9 @@ export function PremiumPaywall({
         {/* Required by Apple next to the button (3.1.2): price, period, auto-renewal, how to cancel. Kept to one line. */}
         {offerLine.trim() ? (
           <Text style={[styles.legal, { color: sx ? sx.textMuted : c.textSubtle }]}>
-            {noCardTrial && trialEligible
+            {offerOn
+              ? `${offer!.price} for the first year with code ${offer!.code}, charged to your ${storeWords().account} when you confirm the code; then ${priceOf(selected)}/year, renews automatically. Cancel anytime in ${storeWords().manageWhere}.`
+              : noCardTrial && trialEligible
               ? `${BILLING_TRIAL_DAYS} days free, no payment needed. Nothing is charged unless you subscribe after.`
               : `${offerLine}. Charged to your ${storeWords().account} ${trialEligible ? 'when the trial ends' : 'when you confirm'}; renews automatically. Cancel anytime in ${storeWords().manageWhere}.`}
           </Text>
@@ -488,6 +550,7 @@ function SaveBadge({ label, accent, accent2 }: { label: string; accent: string; 
 function PlanCard({
   label,
   price,
+  was = null,
   per,
   sub,
   badge,
@@ -501,6 +564,8 @@ function PlanCard({
   accent2: string;
   label: string;
   price: string;
+  /** The regular price, struck through, when an offer applies. */
+  was?: string | null;
   per: string;
   sub: string;
   badge: string | null;
@@ -543,6 +608,9 @@ function PlanCard({
         <Text style={[styles.planSub, { color: muted }]}>{sub}</Text>
       </View>
       <View style={{ alignItems: 'flex-end' }}>
+        {was ? (
+          <Text style={[styles.planSub, { color: muted, textDecorationLine: 'line-through' }]}>{was}</Text>
+        ) : null}
         <Text style={[styles.planPrice, { color: text }]}>{price}</Text>
         <Text style={[styles.planSub, { color: muted }]}>{per}</Text>
       </View>
@@ -556,6 +624,9 @@ const styles = StyleSheet.create({
   monster: { position: 'absolute', right: -40, top: -18 },
   kitten: { bottom: 6, left: 18, position: 'absolute' },
   plans: { gap: 10 },
+  offerBanner: { borderRadius: 16, borderWidth: 1.5, gap: 2, marginBottom: 10, paddingHorizontal: 14, paddingVertical: 10 },
+  offerKicker: { fontSize: 12, fontWeight: '800', letterSpacing: 0.4, textTransform: 'uppercase' },
+  offerText: { fontSize: 15, fontWeight: '700' },
   plan: {
     alignItems: 'center',
     borderCurve: 'continuous',
