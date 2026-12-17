@@ -70,6 +70,8 @@ export type PremiumPaywallProps = {
   /** Start trial for the selected billing period */
   onStartTrial: (period: IapProductKey) => void;
   onRestore: () => void;
+  /** "Have a code?": opens the store's offer-code sheet. Hidden when not given. */
+  onRedeemCode?: () => void;
   onContinue: () => void;
   onDismiss: () => void;
   /**
@@ -121,6 +123,7 @@ export function PremiumPaywall({
   usage = null,
   onStartTrial,
   onRestore,
+  onRedeemCode,
   onContinue,
   onDismiss,
   dismissible = true,
@@ -415,6 +418,14 @@ export function PremiumPaywall({
           <Pressable onPress={onRestore} disabled={busy} hitSlop={12}>
             <Text style={[styles.link, { color: sx ? sx.textSoft : c.textMuted }]}>Restore</Text>
           </Pressable>
+          {onRedeemCode ? (
+            <>
+              <Text style={[styles.dot, { color: c.textSubtle }]}>·</Text>
+              <Pressable onPress={onRedeemCode} disabled={busy} hitSlop={12} accessibilityRole="button" accessibilityLabel="Have a code?">
+                <Text style={[styles.link, { color: sx ? sx.textSoft : c.textMuted }]}>Have a code?</Text>
+              </Pressable>
+            </>
+          ) : null}
         </View>
       </Animated.View>
       {footerSlot}

@@ -24,6 +24,7 @@ import {
   premiumCopy,
   purchasePremium,
   purchaseTokens,
+  redeemOfferCode,
   restorePurchases,
   type EntitlementState,
   type IapTokenPackKey,
@@ -376,12 +377,12 @@ export default function PremiumScreen() {
     }
   };
 
-  const restore = async () => {
+  const restore = async (via: 'restore' | 'code' = 'restore') => {
     setBusy(true);
     setErrorMessage(null);
     setStatusMessage(null);
     try {
-      const next = await restorePurchases();
+      const next = via === 'code' ? await redeemOfferCode() : await restorePurchases();
       setEntitlement(next);
       if (isPremiumActive(next)) {
         setStatusMessage(premiumCopy(next));
@@ -393,7 +394,8 @@ export default function PremiumScreen() {
         const { fetchSubscriptionHistory } = await import('@/lib/billing/iap');
         const history = await fetchSubscriptionHistory().catch(() => []);
         const last = [...history].sort((a, b) => (b.endsAt ?? '').localeCompare(a.endsAt ?? ''))[0];
-        setErrorMessage(
+        // After "Have a code?", nothing active usually means the sheet was closed: say nothing.
+        if (via !== 'code') setErrorMessage(
           last
             ? `Your subscription ended${last.endsAt ? ` on ${formatRenewalDate(last.endsAt)}` : ''}. Pick a plan to renew.`
             : `Nothing to restore on this ${storeWords().account}.`
@@ -532,6 +534,7 @@ export default function PremiumScreen() {
         moveOffered ? confirmMove() : void (!upgradeFromTrial && sub.mode === 'payment-issue' ? manage() : startTrial(period))
       }
       onRestore={() => void restore()}
+        onRedeemCode={() => void restore('code')}
       onContinue={() => void leave('started')}
       onDismiss={() => void leave(fromOnboarding ? 'deferred' : 'skipped')}
       dismissible={dismissible}

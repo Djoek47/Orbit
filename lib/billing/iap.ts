@@ -4,6 +4,7 @@
  *
  * Purchase order (all paths): validate → grant → finish. Finish failures retry; never swallow.
  */
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import {
@@ -1088,4 +1089,25 @@ export function startPurchaseRecovery(
     stopped = true;
     remove?.();
   };
+}
+
+/**
+ * "Have a code?": opens the store's own offer-code sheet (App Store or Google Play), then reads
+ * the subscription back. Offer codes (like a promoter's code for $39.99 the first year) are
+ * entered and charged by the store; the server credits the promoter from Apple's notification.
+ */
+export async function redeemOfferCode(): Promise<EntitlementState> {
+  if (!isNativeIapAvailable()) return restorePurchases();
+  await withNativeIap(async (iap) => {
+    await iap.initConnection();
+    if (Platform.OS === 'ios') {
+      await iap.presentCodeRedemptionSheetIOS();
+    } else if (Platform.OS === 'android') {
+      await iap.openRedeemOfferCodeAndroid();
+    }
+  });
+  // The sheet returns before (or without) a purchase on most iOS versions; give the store a
+  // moment, then read what the account now owns.
+  await new Promise((r) => setTimeout(r, 1200));
+  return restorePurchases();
 }
