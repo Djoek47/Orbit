@@ -486,6 +486,25 @@ export default function PremiumScreen() {
     }
   };
 
+  const subscribedNow = access.ready && isPremiumActive(access.entitlement);
+  const codeSheet = (
+    <OfferCodeSheet
+      visible={codeOpen}
+      onClose={() => setCodeOpen(false)}
+      onSaved={(o) => {
+        setPromoOffer(o);
+        setErrorMessage(null);
+        setStatusMessage(
+          subscribedNow
+            ? `Code ${o.code} saved: ${o.price} for your next year. Tap “Use code ${o.code} on my next renewal” to confirm it with Apple.`
+            : `Code ${o.code} saved: ${o.price} for your first year on Yearly`
+        );
+      }}
+      onStoreCode={() => void restore('code')}
+      subscribed={subscribedNow}
+    />
+  );
+
   // Covered, and opened from Settings: the dashboard, not a sales page.
   if (
     variant === 'settings' &&
@@ -495,6 +514,7 @@ export default function PremiumScreen() {
     isPremiumActive(access.entitlement)
   ) {
     return (
+      <>
       <SubscriptionDashboard
         entitlement={access.entitlement}
         renewal={sub.renewal}
@@ -508,8 +528,23 @@ export default function PremiumScreen() {
         }
         onManage={() => void manage()}
         onRestore={() => void restore()}
+        onRedeemCode={() => setCodeOpen(true)}
+        offer={
+          promoOffer
+            ? {
+                code: promoOffer.code,
+                price: promoOffer.price,
+                onRedeem: () => {
+                  redeemReturn.current = true;
+                  void openOfferRedeem(promoOffer.code).catch(() => void restore('code'));
+                },
+              }
+            : null
+        }
         onSubscribe={(period) => void startTrial(period)}
       />
+      {codeSheet}
+      </>
     );
   }
 
@@ -582,16 +617,7 @@ export default function PremiumScreen() {
       notice={notice}
       footerSlot={
         <>
-        <OfferCodeSheet
-          visible={codeOpen}
-          onClose={() => setCodeOpen(false)}
-          onSaved={(o) => {
-            setPromoOffer(o);
-            setErrorMessage(null);
-            setStatusMessage(`Code ${o.code} saved: ${o.price} for your first year on Yearly`);
-          }}
-          onStoreCode={() => void restore('code')}
-        />
+        {codeSheet}
         <AccountEscapeSheet
           visible={accountOpen}
           onClose={() => setAccountOpen(false)}

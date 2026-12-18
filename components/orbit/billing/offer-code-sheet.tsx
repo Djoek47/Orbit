@@ -15,6 +15,7 @@ export function OfferCodeSheet({
   onClose,
   onSaved,
   onStoreCode,
+  subscribed = false,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -22,6 +23,8 @@ export function OfferCodeSheet({
   onSaved: (offer: PromoOffer) => void;
   /** Not one of ours: open the App Store / Google Play code sheet. */
   onStoreCode: () => void;
+  /** Already paying: the code is for the next renewal. */
+  subscribed?: boolean;
 }) {
   const { household, accentTheme, orbitPalette } = useOrbit();
   const [code, setCode] = useState('');
@@ -62,7 +65,9 @@ export function OfferCodeSheet({
         <View style={[styles.card, { backgroundColor: orbitPalette.card, borderColor: orbitPalette.border }]}>
           <Text style={[styles.title, { color: text }]}>Have a code?</Text>
           <Text style={[styles.sub, { color: muted }]}>
-            Enter it here. Your free trial keeps going, and the code’s price is used when you subscribe.
+            {subscribed
+              ? 'Enter it here. Your current plan stays as it is; the code’s price applies from your next renewal.'
+              : 'Enter it here. Your free trial keeps going, and the code’s price is used when you subscribe.'}
           </Text>
           <TextInput
             value={code}

@@ -60,6 +60,10 @@ type Props = {
   deviceProductId?: string | null;
   onManage: () => void;
   onRestore: () => void;
+  /** "Have a code for your next renewal?": opens the code sheet. */
+  onRedeemCode?: () => void;
+  /** A promoter's code saved for this household, applied at the next yearly renewal. */
+  offer?: { code: string; price: string; onRedeem: () => void } | null;
   /** Buy a plan outright — offered during a trial. Never a free-trial button: inside the app
    * the trial has already been used. */
   onSubscribe?: (period: 'monthly' | 'yearly') => void;
@@ -108,6 +112,8 @@ export function SubscriptionDashboard({
   deviceProductId = null,
   onManage,
   onRestore,
+  onRedeemCode,
+  offer = null,
   onSubscribe,
 }: Props) {
   const insets = useSafeAreaInsets();
@@ -194,6 +200,23 @@ export function SubscriptionDashboard({
             subtitle="Cancel, turn off renewal or switch plan — in Apple's settings"
             onPress={onManage}
           />
+          {offer ? (
+            <SettingsNavRow
+              icon="redeem"
+              iconColor="#3FB97A"
+              label={`Use code ${offer.code} on my next renewal`}
+              subtitle={`${offer.price} for your next year on Yearly. Confirm it on the App Store; it starts when your current period ends.`}
+              onPress={offer.onRedeem}
+            />
+          ) : onRedeemCode ? (
+            <SettingsNavRow
+              icon="redeem"
+              iconColor="#3FB97A"
+              label="Have a code for your next renewal?"
+              subtitle="Enter it here; it applies when your current period ends"
+              onPress={onRedeemCode}
+            />
+          ) : null}
           <SettingsNavRow
             icon="restore"
             iconColor="#E9B44C"
